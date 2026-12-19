@@ -117,8 +117,9 @@ const setBackendValidationErrors = useBackendValidationErrors(form);
 
 const institutionId = useRouteParamInt(route, "id");
 
+const institutionQueryKey = computed(() => queryKeys.institutions.get(institutionId.value!));
 const institutionQuery = proxyRefs(useQuery({
-  queryKey: computed(() => queryKeys.institutions.get(institutionId.value!)),
+  queryKey: institutionQueryKey,
   enabled: computed(() => institutionId.value !== null),
   queryFn: async () => api.institutionsGet(institutionId.value!)
 }));
@@ -126,6 +127,7 @@ const institutionQuery = proxyRefs(useQuery({
 useResourcePageError({
   resourceName: "Institution",
   resourceId: institutionId,
+  resourceQueryKey: institutionQueryKey,
   resourceIsError: computed(() => institutionQuery.isError),
   resourceError: computed(() => institutionQuery.error),
   fallbackErrorMessage: "Failed to load institution"

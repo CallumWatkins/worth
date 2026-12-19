@@ -297,8 +297,9 @@ const setBackendValidationErrors = useBackendValidationErrors(form);
 
 const accountId = useRouteParamInt(route, "id");
 
+const accountQueryKey = computed(() => queryKeys.accounts.get(accountId.value!));
 const accountQuery = proxyRefs(useQuery({
-  queryKey: computed(() => queryKeys.accounts.get(accountId.value!)),
+  queryKey: accountQueryKey,
   enabled: computed(() => accountId.value !== null),
   refetchOnMount: "always",
   queryFn: async () => api.accountsGet(accountId.value!)
@@ -313,6 +314,7 @@ const snapshotsQuery = proxyRefs(useQuery({
 useResourcePageError({
   resourceName: "Account",
   resourceId: accountId,
+  resourceQueryKey: accountQueryKey,
   resourceIsError: computed(() => accountQuery.isError),
   resourceError: computed(() => accountQuery.error),
   fallbackErrorMessage: "Failed to load account"

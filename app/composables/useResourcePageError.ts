@@ -1,9 +1,12 @@
+import type { QueryKey } from "@tanstack/vue-query";
 import type { Ref } from "vue";
+import { useQueryClient } from "@tanstack/vue-query";
 import { ApiCommandError } from "~/composables/useApi";
 
 interface UseResourcePageErrorOptions {
   resourceName: string
   resourceId: Readonly<Ref<number | null>>
+  resourceQueryKey: Readonly<Ref<QueryKey>>
   resourceIsError: Readonly<Ref<boolean>>
   resourceError: Readonly<Ref<unknown>>
   fallbackErrorMessage: string
@@ -18,6 +21,7 @@ const isApiNotFoundError = (error: unknown): boolean => {
 export const useResourcePageError = ({
   resourceName,
   resourceId,
+  resourceQueryKey,
   resourceIsError,
   resourceError,
   fallbackErrorMessage,
@@ -26,6 +30,21 @@ export const useResourcePageError = ({
 }: UseResourcePageErrorOptions) => {
   const resourceNameLower = resourceName.toLowerCase();
   const nuxtError = useError();
+  const queryClient = useQueryClient();
+  let failedQueryKey: QueryKey | undefined;
+
+  // A failed refetch retains the old data and error, which can resurface on the next visit.
+  onUnmounted(() => {
+    if (!failedQueryKey) return;
+
+    queryClient.removeQueries({
+      queryKey: failedQueryKey,
+      exact: true,
+      type: "inactive",
+      fetchStatus: "idle",
+      predicate: (query) => query.state.status === "error"
+    });
+  });
 
   watchEffect(() => {
     if (nuxtError.value) return;
@@ -46,6 +65,8 @@ export const useResourcePageError = ({
     }
 
     if (!resourceIsError.value) return;
+    failedQueryKey = resourceQueryKey.value;
+
     if (isApiNotFoundError(resourceError.value)) {
       showError(createError({
         status: 404,
