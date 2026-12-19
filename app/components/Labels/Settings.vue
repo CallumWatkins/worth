@@ -21,7 +21,7 @@
       <div class="flex-1 min-w-0" :class="[settingsRowsClass]">
         <UFormField
           label="No labels yet"
-          description="Create a label to start organizing your accounts."
+          description="Create a label to start organising your accounts."
           orientation="horizontal"
           :ui="settingsFieldUi"
         >

@@ -192,8 +192,8 @@
           </UFormField>
 
           <UFormField
-            label="Licenses"
-            description="View license notices for Worth and included third-party software."
+            label="Licences"
+            description="View licence notices for Worth and included third-party software."
             orientation="horizontal"
             :ui="settingsFieldUi"
           >
@@ -204,7 +204,7 @@
               variant="subtle"
               @click="licensesOpen = true"
             >
-              View licenses
+              View licences
             </UButton>
           </UFormField>
 
