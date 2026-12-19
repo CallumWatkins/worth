@@ -67,14 +67,14 @@
 
             <div class="space-y-2">
               <div class="text-sm text-muted">
-                Licence Text
+                Licence text
               </div>
               <pre tabindex="0" aria-label="Worth licence text" class="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated/50 p-3 text-xs leading-relaxed text-toned select-text">{{ appLicenseNotice.licenseText }}</pre>
             </div>
 
             <div class="space-y-2">
               <div class="text-sm text-muted">
-                Brand Notice
+                Brand notice
               </div>
               <pre tabindex="0" aria-label="Worth brand notice" class="whitespace-pre-wrap rounded-lg bg-elevated/50 p-3 text-xs leading-relaxed text-toned select-text">{{ appLicenseNotice.brandNotice }}</pre>
             </div>
@@ -153,7 +153,7 @@
                   class="space-y-2"
                 >
                   <div class="text-sm text-muted">
-                    {{ text.kind === 'notice' ? 'Notice Text' : 'Licence Text' }}{{ duplicateTextLabel(item.packageItem.texts, text, textIndex) }}
+                    {{ text.kind === 'notice' ? 'Notice text' : 'Licence text' }}{{ duplicateTextLabel(item.packageItem.texts, text, textIndex) }}
                   </div>
                   <pre tabindex="0" :aria-label="`${item.packageItem.name} ${text.kind === 'notice' ? 'notice' : 'licence'} text`" class="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated/50 p-3 text-xs leading-relaxed text-toned select-text">{{ text.text }}</pre>
                 </div>

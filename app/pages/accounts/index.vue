@@ -17,7 +17,7 @@
         />
 
         <UButton
-          label="Add New Account"
+          label="Add new account"
           icon="i-lucide-plus"
           color="primary"
           variant="solid"

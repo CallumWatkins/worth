@@ -10,7 +10,7 @@
     >
       <template #links>
         <UButton
-          label="Add New Institution"
+          label="Add new institution"
           icon="i-lucide-plus"
           color="primary"
           variant="solid"
@@ -272,7 +272,7 @@ const columns = computed<TableColumn<Institution>[]>(() => [
   {
     id: "emptyAccounts",
     accessorFn: (row) => row.empty_account_count,
-    header: ({ column }) => sortableHeader(column, "Empty Accounts"),
+    header: ({ column }) => sortableHeader(column, "Empty accounts"),
     meta: {
       class: {
         th: "text-right",
@@ -283,7 +283,7 @@ const columns = computed<TableColumn<Institution>[]>(() => [
   {
     id: "accountTypes",
     accessorFn: (row) => row.account_types.map((t) => ACCOUNT_TYPE_META[t].label).join(", "),
-    header: () => staticHeader("Account Types"),
+    header: () => staticHeader("Account types"),
     enableSorting: false,
     meta: {
       class: {

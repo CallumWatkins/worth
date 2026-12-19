@@ -48,7 +48,7 @@
       <template v-if="accountQuery.isSuccess">
         <div class="flex flex-wrap justify-start gap-4 *:max-w-73 *:flex-[1_1_fit-content]">
           <UPageCard
-            title="Current Balance"
+            title="Current balance"
             variant="subtle"
             :ui="{ title: 'text-muted text-sm whitespace-nowrap' }"
           >
@@ -74,7 +74,7 @@
           />
 
           <UPageCard
-            title="Account Type"
+            title="Account type"
             variant="subtle"
             :ui="{
               title: 'text-muted text-sm whitespace-nowrap',
@@ -97,7 +97,7 @@
 
           <UPageCard
             v-if="accountQuery.data.opened_date != null || accountQuery.data.closed_date != null"
-            title="Account Dates"
+            title="Account dates"
             variant="subtle"
             :ui="{
               title: 'text-muted text-sm whitespace-nowrap',
@@ -117,7 +117,7 @@
           </UPageCard>
 
           <UPageCard
-            title="Monthly Change"
+            title="Monthly change"
             variant="subtle"
             :ui="{
               title: 'text-muted text-sm whitespace-nowrap'
@@ -188,7 +188,7 @@
               <div class="flex flex-row items-center justify-between">
                 <div>
                   <div class="text-base font-semibold text-highlighted">
-                    Balance Over Time
+                    Balance over time
                   </div>
                   <div class="text-[15px] text-muted mt-1">
                     Growth trajectory over

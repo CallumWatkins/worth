@@ -14,7 +14,7 @@
 
     <template v-else-if="dashboardQuery.isSuccess">
       <UPageHeader
-        title="Balance Overview"
+        title="Balance overview"
         description="A summary of your account balances"
         :ui="{
           root: 'pb-0 border-none',
@@ -27,7 +27,7 @@
       </UPageHeader>
       <UPageBody class="space-y-8">
         <UPageCard
-          title="Total Current Balance"
+          title="Total current balance"
           orientation="horizontal"
           variant="outline"
           spotlight
@@ -72,7 +72,7 @@
           </template>
           <div class="flex gap-4 *:min-w-32">
             <UPageCard
-              title="Monthly Yield"
+              title="Monthly yield"
               variant="subtle"
               :ui="{
                 title: 'text-muted text-sm whitespace-nowrap'
@@ -97,7 +97,7 @@
             </UPageCard>
             <UPageCard
               :to="{ name: 'accounts' }"
-              title="Active Accounts"
+              title="Active accounts"
               variant="subtle"
               :ui="{
                 title: 'text-muted text-sm whitespace-nowrap'
@@ -119,7 +119,7 @@
             </UPageCard>
             <UPageCard
               :to="{ name: 'institutions' }"
-              title="Active Institutions"
+              title="Active institutions"
               variant="subtle"
               :ui="{
                 title: 'text-muted text-sm whitespace-nowrap'
@@ -143,7 +143,7 @@
         </UPageCard>
         <UPageGrid>
           <UPageCard
-            title="Balance by Account Type"
+            title="Balance by account type"
             description="Portfolio allocation"
             spotlight
             :ui="{
@@ -219,7 +219,7 @@
               <div class="flex flex-row items-center justify-between">
                 <div>
                   <div class="text-base font-semibold text-highlighted">
-                    Total Balance Over Time
+                    Total balance over time
                   </div>
                   <div class="text-[15px] text-muted mt-1">
                     Growth trajectory over
