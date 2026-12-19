@@ -186,6 +186,9 @@ async function onSubmit(event: FormSubmitEvent<InstitutionFormValues>) {
     captureAnalyticsEvent("institution_settings:institution_update", {}, {
       operationStartedAt: startedAt
     });
+    if (institutionQuery.isSuccess) {
+      hydrateFromInstitution(institutionQuery.data);
+    }
     didSave.value = true;
   } catch (error) {
     captureAnalyticsEvent("institution_settings:institution_update_fail", getAnalyticsErrorProperties(error), {

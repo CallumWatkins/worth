@@ -328,8 +328,6 @@ const submitError = ref<string | null>(null);
 const didSave = ref(false);
 const institutionMenuOpen = ref(false);
 const hasHydrated = ref(false);
-const initialOpenedDate = ref<string | undefined>(undefined);
-const initialClosedDate = ref<string | undefined>(undefined);
 const deleteOpen = ref(false);
 const accountDeleted = ref(false);
 const {
@@ -349,10 +347,7 @@ const {
 
 watchEffect(() => {
   if (hasHydrated.value || pendingLabelWrites.value || !accountQuery.isSuccess || accountQuery.isFetching) return;
-  const account = accountQuery.data;
-  hydrateFromAccount(account);
-  initialOpenedDate.value = account.opened_date ?? undefined;
-  initialClosedDate.value = account.closed_date ?? undefined;
+  hydrateFromAccount(accountQuery.data);
   hasHydrated.value = true;
   form.value?.clear();
 });
@@ -361,8 +356,6 @@ watch(accountId, () => {
   hasHydrated.value = false;
   didSave.value = false;
   accountDeleted.value = false;
-  initialOpenedDate.value = undefined;
-  initialClosedDate.value = undefined;
 });
 
 const openedDateValue = computed(() => state.opened_date == null ? undefined : state.opened_date.toString());
@@ -373,7 +366,7 @@ const openedDateSnapshotWarningCount = computed(() => {
   if (
     account == null
     || openedDate == null
-    || openedDate === initialOpenedDate.value
+    || openedDate === account.opened_date
     || account.first_snapshot_date == null
     || account.first_snapshot_date >= openedDate
   ) {
@@ -386,12 +379,13 @@ const showClosedDateBalanceWarning = computed(() => {
   const account = accountQuery.data;
   return account != null
     && closedDateValue.value != null
-    && closedDateValue.value !== initialClosedDate.value
+    && closedDateValue.value !== account.closed_date
     && account.latest_balance_minor !== 0;
 });
 const closedDateSnapshotWarningCount = computed(() => {
+  const account = accountQuery.data;
   const closedDate = closedDateValue.value;
-  if (closedDate == null || closedDate === initialClosedDate.value) return 0;
+  if (account == null || closedDate == null || closedDate === account.closed_date) return 0;
 
   return (snapshotsQuery.data ?? []).filter((snapshot) => snapshot.date > closedDate).length;
 });
@@ -456,8 +450,9 @@ async function onSubmit(event: FormSubmitEvent<AccountFormValues>) {
     captureAnalyticsEvent("account_settings:account_update", analyticsProperties, {
       operationStartedAt: startedAt
     });
-    initialOpenedDate.value = payload.opened_date ?? undefined;
-    initialClosedDate.value = payload.closed_date ?? undefined;
+    if (accountQuery.isSuccess) {
+      hydrateFromAccount(accountQuery.data);
+    }
     didSave.value = true;
   } catch (error) {
     captureAnalyticsEvent("account_settings:account_update_fail", {
