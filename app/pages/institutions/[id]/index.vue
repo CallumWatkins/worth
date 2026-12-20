@@ -149,8 +149,9 @@ const {
   hideColumns
 });
 
+const institutionQueryKey = computed(() => queryKeys.institutions.get(institutionId.value!));
 const institutionQuery = proxyRefs(useQuery({
-  queryKey: computed(() => queryKeys.institutions.get(institutionId.value!)),
+  queryKey: institutionQueryKey,
   enabled: computed(() => institutionId.value !== null),
   queryFn: async () => api.institutionsGet(institutionId.value!)
 }));
@@ -180,6 +181,7 @@ useContextualKeyboardShortcuts([
 useResourcePageError({
   resourceName: "Institution",
   resourceId: institutionId,
+  resourceQueryKey: institutionQueryKey,
   resourceIsError: computed(() => institutionQuery.isError),
   resourceError: computed(() => institutionQuery.error),
   fallbackErrorMessage: "Could not load institution"

@@ -136,6 +136,7 @@
                 <UPopover v-model:open="openedDatePickerOpen" :content="endPopupContent">
                   <template #anchor>
                     <UInputDate
+                      :key="dateInputKey"
                       v-model="state.opened_date"
                       :range="false"
                       class="w-full"
@@ -171,6 +172,7 @@
                 <UPopover v-model:open="closedDatePickerOpen" :content="endPopupContent">
                   <template #anchor>
                     <UInputDate
+                      :key="dateInputKey"
                       v-model="state.closed_date"
                       :range="false"
                       class="w-full"
@@ -282,6 +284,7 @@ import { supportedCurrencyCodes } from "~/utils/currencies";
 
 const endPopupContent = useAppPopupContent({ align: "end" });
 
+const dateInputKey = ref(0);
 const openedDatePickerOpen = ref(false);
 const closedDatePickerOpen = ref(false);
 
@@ -297,8 +300,9 @@ const setBackendValidationErrors = useBackendValidationErrors(form);
 
 const accountId = useRouteParamInt(route, "id");
 
+const accountQueryKey = computed(() => queryKeys.accounts.get(accountId.value!));
 const accountQuery = proxyRefs(useQuery({
-  queryKey: computed(() => queryKeys.accounts.get(accountId.value!)),
+  queryKey: accountQueryKey,
   enabled: computed(() => accountId.value !== null),
   refetchOnMount: "always",
   queryFn: async () => api.accountsGet(accountId.value!)
@@ -313,6 +317,7 @@ const snapshotsQuery = proxyRefs(useQuery({
 useResourcePageError({
   resourceName: "Account",
   resourceId: accountId,
+  resourceQueryKey: accountQueryKey,
   resourceIsError: computed(() => accountQuery.isError),
   resourceError: computed(() => accountQuery.error),
   fallbackErrorMessage: "Could not load account"
@@ -328,8 +333,6 @@ const submitError = ref<string | null>(null);
 const didSave = ref(false);
 const institutionMenuOpen = ref(false);
 const hasHydrated = ref(false);
-const initialOpenedDate = ref<string | undefined>(undefined);
-const initialClosedDate = ref<string | undefined>(undefined);
 const deleteOpen = ref(false);
 const accountDeleted = ref(false);
 const {
@@ -349,10 +352,7 @@ const {
 
 watchEffect(() => {
   if (hasHydrated.value || pendingLabelWrites.value || !accountQuery.isSuccess || accountQuery.isFetching) return;
-  const account = accountQuery.data;
-  hydrateFromAccount(account);
-  initialOpenedDate.value = account.opened_date ?? undefined;
-  initialClosedDate.value = account.closed_date ?? undefined;
+  hydrateFromAccount(accountQuery.data);
   hasHydrated.value = true;
   form.value?.clear();
 });
@@ -361,8 +361,6 @@ watch(accountId, () => {
   hasHydrated.value = false;
   didSave.value = false;
   accountDeleted.value = false;
-  initialOpenedDate.value = undefined;
-  initialClosedDate.value = undefined;
 });
 
 const openedDateValue = computed(() => state.opened_date == null ? undefined : state.opened_date.toString());
@@ -373,7 +371,7 @@ const openedDateSnapshotWarningCount = computed(() => {
   if (
     account == null
     || openedDate == null
-    || openedDate === initialOpenedDate.value
+    || openedDate === account.opened_date
     || account.first_snapshot_date == null
     || account.first_snapshot_date >= openedDate
   ) {
@@ -386,12 +384,13 @@ const showClosedDateBalanceWarning = computed(() => {
   const account = accountQuery.data;
   return account != null
     && closedDateValue.value != null
-    && closedDateValue.value !== initialClosedDate.value
+    && closedDateValue.value !== account.closed_date
     && account.latest_balance_minor !== 0;
 });
 const closedDateSnapshotWarningCount = computed(() => {
+  const account = accountQuery.data;
   const closedDate = closedDateValue.value;
-  if (closedDate == null || closedDate === initialClosedDate.value) return 0;
+  if (account == null || closedDate == null || closedDate === account.closed_date) return 0;
 
   return (snapshotsQuery.data ?? []).filter((snapshot) => snapshot.date > closedDate).length;
 });
@@ -456,8 +455,11 @@ async function onSubmit(event: FormSubmitEvent<AccountFormValues>) {
     captureAnalyticsEvent("account_settings:account_update", analyticsProperties, {
       operationStartedAt: startedAt
     });
-    initialOpenedDate.value = payload.opened_date ?? undefined;
-    initialClosedDate.value = payload.closed_date ?? undefined;
+    if (accountQuery.isSuccess) {
+      hydrateFromAccount(accountQuery.data);
+      // UInputDate keeps incomplete date segments internally even when the model is empty.
+      dateInputKey.value++;
+    }
     didSave.value = true;
   } catch (error) {
     captureAnalyticsEvent("account_settings:account_update_fail", {
