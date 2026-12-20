@@ -228,7 +228,7 @@
               color="error"
               variant="subtle"
               orientation="horizontal"
-              :title="balanceOverTimeQuery.error.message"
+              title="Could not load balance history"
               :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
             />
 
@@ -325,7 +325,7 @@
                 color="error"
                 variant="subtle"
                 orientation="horizontal"
-                :title="snapshotsQuery.error.message"
+                title="Could not load snapshots"
                 :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
               />
 
@@ -520,7 +520,7 @@ useResourcePageError({
   resourceId: accountId,
   resourceIsError: computed(() => accountQuery.isError),
   resourceError: computed(() => accountQuery.error),
-  fallbackErrorMessage: "Failed to load account"
+  fallbackErrorMessage: "Could not load account"
 });
 
 const snapshotsQuery = proxyRefs(useQuery({

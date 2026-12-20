@@ -64,7 +64,7 @@ export const useResourcePageError = ({
     const error = resourceError.value;
     showError(createError({
       status: 500,
-      statusText: `Failed to load ${resourceNameLower}`,
+      statusText: `Could not load ${resourceNameLower}`,
       message: error instanceof Error && error.message.length
         ? error.message
         : fallbackErrorMessage,

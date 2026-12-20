@@ -32,7 +32,7 @@
           color="error"
           variant="subtle"
           orientation="horizontal"
-          :title="deletePreviewQuery.error.message"
+          title="Could not load deletion details"
           :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
         />
 

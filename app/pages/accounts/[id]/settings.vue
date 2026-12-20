@@ -41,7 +41,7 @@
               color="error"
               variant="subtle"
               orientation="horizontal"
-              :title="institutionsQuery.error.message"
+              title="Could not load institutions"
               :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
             />
 
@@ -315,7 +315,7 @@ useResourcePageError({
   resourceId: accountId,
   resourceIsError: computed(() => accountQuery.isError),
   resourceError: computed(() => accountQuery.error),
-  fallbackErrorMessage: "Failed to load account"
+  fallbackErrorMessage: "Could not load account"
 });
 
 const institutionsQuery = proxyRefs(useQuery({

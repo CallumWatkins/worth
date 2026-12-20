@@ -30,7 +30,7 @@
           color="error"
           variant="subtle"
           orientation="horizontal"
-          :title="institutionsQuery.error.message"
+          title="Could not load institutions"
           :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
         />
 

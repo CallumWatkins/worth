@@ -6,7 +6,7 @@
       color="error"
       variant="subtle"
       orientation="horizontal"
-      :title="dashboardQuery.error.message"
+      title="Could not load the dashboard"
       :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
     />
 
@@ -258,7 +258,7 @@
               color="error"
               variant="subtle"
               orientation="horizontal"
-              :title="balanceOverTimeQuery.error.message"
+              title="Could not load balance history"
               :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
             />
             <div v-if="!balanceOverTimeQuery.data?.length && !balanceOverTimeQuery.isError" class="h-[300px] flex items-center justify-center text-muted">

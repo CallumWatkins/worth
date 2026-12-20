@@ -15,7 +15,7 @@
         color="error"
         variant="subtle"
         orientation="horizontal"
-        :title="settingsQuery.error.message"
+        title="Could not load settings"
         :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
       />
 

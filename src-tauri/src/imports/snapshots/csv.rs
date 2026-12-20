@@ -208,10 +208,10 @@ fn parse_csv(
         .from_reader(input.content.as_bytes());
 
     let header_columns = if input.has_header_row {
-        let headers = reader.headers().map_err(|error| {
+        let headers = reader.headers().map_err(|_| {
             vec![issue(
                 "source",
-                &format!("Could not read CSV headers: {error}"),
+                "Could not read the column names in the first row of the CSV file.",
             )]
         })?;
         normalize_headers(headers.iter().collect())
@@ -222,10 +222,10 @@ fn parse_csv(
     let mut rows = Vec::new();
     for (index, record) in reader.records().enumerate() {
         let source_row_number = index + if input.has_header_row { 2 } else { 1 };
-        let record = record.map_err(|error| {
+        let record = record.map_err(|_| {
             vec![issue(
                 "source",
-                &format!("Could not read CSV row {source_row_number}: {error}"),
+                &format!("Could not read row {source_row_number} of the CSV file."),
             )]
         })?;
         let values = record

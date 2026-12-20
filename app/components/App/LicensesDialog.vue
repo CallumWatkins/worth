@@ -17,8 +17,7 @@
         <UAlert
           color="warning"
           variant="subtle"
-          title="Licence notices unavailable"
-          :description="licensesQuery.error.message"
+          title="Could not load licence notices"
         />
       </div>
 

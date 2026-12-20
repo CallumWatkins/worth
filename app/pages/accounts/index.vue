@@ -31,7 +31,7 @@
         color="error"
         variant="subtle"
         orientation="horizontal"
-        :title="accountsQuery.error.message"
+        title="Could not load accounts"
         :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
       />
 
