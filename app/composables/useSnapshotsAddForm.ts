@@ -7,6 +7,7 @@ type NumericField = "amount" | "change";
 interface SnapshotDraftRow {
   key: number
   date: string
+  prefilledDate: string
   amount: number | undefined
   liveAmount: number | undefined
   editingField: NumericField | null
@@ -66,16 +67,12 @@ export function useSnapshotsAddForm(params: UseSnapshotsAddFormParams) {
   });
 
   const activeRowCount = computed(() => {
-    let count = rows.value.length;
-    while (count > 0) {
-      const row = rows.value[count - 1]!;
-      if (row.date === "" && effectiveAmount(row) == null && !row.amountTouched) {
-        count -= 1;
-        continue;
-      }
-      break;
-    }
-    return count;
+    const count = rows.value.length;
+    if (count <= 1) return count;
+
+    const last = rows.value[count - 1]!;
+    const hasCustomDate = last.date !== "" && last.date !== last.prefilledDate;
+    return hasCustomDate || effectiveAmount(last) != null ? count : count - 1;
   });
 
   const rowStates = computed<SnapshotRowState[]>(() => {
@@ -116,7 +113,7 @@ export function useSnapshotsAddForm(params: UseSnapshotsAddFormParams) {
 
       const amountValue = effectiveAmount(row);
       const amountMinor = convertCurrencyMajorAmountToMinorUnits(amountValue);
-      const conflictExisting = row.date === "" ? null : (existingByDate.value.get(row.date) || null);
+      const conflictExisting = !isActive || row.date === "" ? null : (existingByDate.value.get(row.date) || null);
 
       while (
         row.date !== ""
@@ -135,7 +132,7 @@ export function useSnapshotsAddForm(params: UseSnapshotsAddFormParams) {
       const changeMinor = previous == null || amountMinor == null
         ? null
         : amountMinor - previous.balance_minor;
-      const amountError = row.amountTouched && amountValue == null
+      const amountError = isActive && row.amountTouched && amountValue == null
         ? "Enter a balance"
         : amountValue != null && amountMinor == null
           ? "Balance is too large"
@@ -425,6 +422,7 @@ export function useSnapshotsAddForm(params: UseSnapshotsAddFormParams) {
     const row = {
       key: nextRowKey,
       date,
+      prefilledDate: date,
       amount: undefined,
       liveAmount: undefined,
       editingField: null,
