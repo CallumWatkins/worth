@@ -217,7 +217,7 @@ pub struct BalancePointDto {
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct DashboardDto {
     pub total_balance_minor: i64,
-    pub change_vs_last_month_pct: f64,
+    pub change_vs_last_month_pct: Option<f64>,
     pub monthly_yield_minor: i64,
     pub total_accounts: u32,
     pub active_accounts: u32,
@@ -1287,11 +1287,8 @@ async fn dashboard_get_with_today(
         .map_or(last_minor, |p| p.balance_minor);
 
     let monthly_yield_minor = last_minor - month_ago_minor;
-    let change_vs_last_month_pct = if month_ago_minor != 0 {
-        (monthly_yield_minor as f64) / (month_ago_minor as f64).abs() * 100.0
-    } else {
-        0.0
-    };
+    let change_vs_last_month_pct = (month_ago_minor != 0)
+        .then(|| (monthly_yield_minor as f64) / (month_ago_minor as f64).abs() * 100.0);
 
     Ok(DashboardDto {
         total_balance_minor,
@@ -2190,7 +2187,7 @@ mod tests {
         assert_eq!(summary.active_accounts, 1);
         assert_eq!(summary.active_institutions, 1);
         assert_eq!(summary.monthly_yield_minor, 2_000);
-        assert_eq!(summary.change_vs_last_month_pct, 20.0);
+        assert_eq!(summary.change_vs_last_month_pct, Some(20.0));
         assert_eq!(summary.allocation_by_type.len(), 1);
         assert_eq!(summary.allocation_by_type[0].balance_minor, 12_000);
         let history = super::dashboard_balance_over_time_with_today(
@@ -2257,13 +2254,16 @@ mod tests {
     #[tokio::test]
     async fn dashboard_monthly_metrics_follow_balance_direction() {
         let cases = [
-            (-523_595, -182_810, 340_785, 65.08561006121143),
-            (-1000, -1500, -500, -50.0),
-            (-1000, 500, 1500, 150.0),
-            (1000, -500, -1500, -150.0),
-            (1000, 1500, 500, 50.0),
-            (-1000, -1000, 0, 0.0),
-            (0, 1000, 1000, 0.0),
+            (-523_595, -182_810, 340_785, Some(65.08561006121143)),
+            (-1000, -1500, -500, Some(-50.0)),
+            (-1000, 500, 1500, Some(150.0)),
+            (1000, -500, -1500, Some(-150.0)),
+            (1000, 1500, 500, Some(50.0)),
+            (-1000, -1000, 0, Some(0.0)),
+            (1000, 0, -1000, Some(-100.0)),
+            (0, 10_000, 10_000, None),
+            (0, -10_000, -10_000, None),
+            (0, 0, 0, None),
         ];
 
         for (starting, ending, expected_yield, expected_pct) in cases {
@@ -2278,11 +2278,15 @@ mod tests {
             let dto = super::dashboard_get_with_today(&pool, today).await.unwrap();
 
             assert_eq!(dto.monthly_yield_minor, expected_yield);
-            assert!(
-                (dto.change_vs_last_month_pct - expected_pct).abs() < 0.000001,
-                "{starting} -> {ending}: got {}%, expected {expected_pct}%",
-                dto.change_vs_last_month_pct
-            );
+            if let Some(expected_pct) = expected_pct {
+                let actual_pct = dto.change_vs_last_month_pct.unwrap();
+                assert!(
+                    (actual_pct - expected_pct).abs() < 0.000001,
+                    "{starting} -> {ending}: got {actual_pct}%, expected {expected_pct}%"
+                );
+            } else {
+                assert_eq!(dto.change_vs_last_month_pct, None, "{starting} -> {ending}");
+            }
         }
     }
 

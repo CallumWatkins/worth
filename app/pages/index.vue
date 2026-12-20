@@ -41,7 +41,7 @@
             <div>
               <NumberFlow
                 :key="`total:${dashboardNumberAnimationKey}`"
-                class="dashboard-total-balance mr-4 text-[2.5rem] text-4xl font-bold text-default"
+                class="dashboard-total-balance text-[2.5rem] text-4xl font-bold text-default"
                 :value="animatedTotalBalance"
                 :locales="appLocaleCode"
                 :format="{ style: 'currency', currency: settings.default_display_currency_code }"
@@ -50,12 +50,11 @@
                 :spin-timing="numberFlowTiming"
                 :opacity-timing="numberFlowTiming"
               />
-              <span class="inline-flex items-baseline gap-1 leading-none">
+              <span v-if="targetChangePct != null" class="ml-4 inline-flex items-baseline gap-1 leading-none">
                 <NumberFlow
-                  v-if="targetChangePct != null"
                   :key="`change:${dashboardNumberAnimationKey}`"
                   class="dashboard-change-pct"
-                  :class="changeClass"
+                  :class="targetChangePct >= 0 ? 'text-success' : 'text-error'"
                   :value="animatedChangePct"
                   :locales="appLocaleCode"
                   :format="{ signDisplay: 'always', minimumFractionDigits: 1, maximumFractionDigits: 1 }"
@@ -65,7 +64,6 @@
                   :opacity-timing="numberFlowTiming"
                   suffix="%"
                 />
-                <span v-else :class="changeClass">—</span>
                 <span class="text-muted text-xs">vs 30 days ago</span>
               </span>
             </div>
@@ -341,11 +339,6 @@ const balanceOverTimePeriodItems = [
   { label: "1Y", value: "1Y" },
   { label: "MAX", value: "MAX" }
 ];
-
-const changeClass = computed(() => {
-  if (dashboardQuery.data?.change_vs_last_month_pct == null) return "text-muted";
-  return (dashboardQuery.data?.change_vs_last_month_pct ?? 0) >= 0 ? "text-success" : "text-error";
-});
 
 const monthlyYieldDescriptionClass = computed(() => {
   if (dashboardQuery.data?.monthly_yield_minor == null) return "text-xl font-bold text-muted whitespace-nowrap";
