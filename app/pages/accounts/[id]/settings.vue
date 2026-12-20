@@ -136,6 +136,7 @@
                 <UPopover v-model:open="openedDatePickerOpen" :content="endPopupContent">
                   <template #anchor>
                     <UInputDate
+                      :key="dateInputKey"
                       v-model="state.opened_date"
                       :range="false"
                       class="w-full"
@@ -171,6 +172,7 @@
                 <UPopover v-model:open="closedDatePickerOpen" :content="endPopupContent">
                   <template #anchor>
                     <UInputDate
+                      :key="dateInputKey"
                       v-model="state.closed_date"
                       :range="false"
                       class="w-full"
@@ -282,6 +284,7 @@ import { supportedCurrencyCodes } from "~/utils/currencies";
 
 const endPopupContent = useAppPopupContent({ align: "end" });
 
+const dateInputKey = ref(0);
 const openedDatePickerOpen = ref(false);
 const closedDatePickerOpen = ref(false);
 
@@ -454,6 +457,8 @@ async function onSubmit(event: FormSubmitEvent<AccountFormValues>) {
     });
     if (accountQuery.isSuccess) {
       hydrateFromAccount(accountQuery.data);
+      // UInputDate keeps incomplete date segments internally even when the model is empty.
+      dateInputKey.value++;
     }
     didSave.value = true;
   } catch (error) {
