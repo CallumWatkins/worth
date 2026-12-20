@@ -21,8 +21,8 @@
         variant="soft"
         size="xs"
         class="tabular-nums"
-        :title="`${hiddenCount} more ${hiddenCount === 1 ? 'label' : 'labels'}`"
-        :aria-label="`Show ${hiddenCount} more badges for ${accountName}`"
+        :title="hiddenLabelsText"
+        :aria-label="`Show ${hiddenLabelsText} for ${accountName}`"
         @click.stop
         @keydown.stop
       >
@@ -69,4 +69,5 @@ const badges = computed(() => [
 const visibleBadges = computed(() => props.limit === undefined ? badges.value : badges.value.slice(0, Math.max(1, props.limit)));
 const hiddenBadges = computed(() => badges.value.slice(visibleBadges.value.length));
 const hiddenCount = computed(() => hiddenBadges.value.length);
+const hiddenLabelsText = computed(() => `${hiddenCount.value} more ${hiddenCount.value === 1 ? "label" : "labels"}`);
 </script>

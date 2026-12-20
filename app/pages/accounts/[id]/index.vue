@@ -117,7 +117,7 @@
           </UPageCard>
 
           <UPageCard
-            title="Monthly change"
+            title="30-day change"
             variant="subtle"
             :ui="{
               title: 'text-muted text-sm whitespace-nowrap'
@@ -191,18 +191,18 @@
                     Balance over time
                   </div>
                   <div class="text-[15px] text-muted mt-1">
-                    Growth trajectory over
+                    Balance trend
                     <template v-if="balanceOverTimePeriod === '1M'">
-                      the last month
+                      over the last month
                     </template>
                     <template v-else-if="balanceOverTimePeriod === '6M'">
-                      the last 6 months
+                      over the last 6 months
                     </template>
                     <template v-else-if="balanceOverTimePeriod === '1Y'">
-                      the last year
+                      over the last year
                     </template>
                     <template v-else-if="balanceOverTimePeriod === 'MAX'">
-                      all time
+                      since your first snapshot
                     </template>
                   </div>
                 </div>
@@ -232,7 +232,7 @@
               :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
             />
 
-            <div v-if="!balanceOverTimeQuery.data?.length" class="h-[300px] flex items-center justify-center text-muted">
+            <div v-if="!balanceOverTimeQuery.data?.length && !balanceOverTimeQuery.isError" class="h-[300px] flex items-center justify-center text-muted">
               <div class="inline-flex items-center gap-2">
                 <UIcon
                   v-if="balanceOverTimeQuery.isFetching"
@@ -243,7 +243,7 @@
               </div>
             </div>
 
-            <div v-else ref="balanceOverTimeChartFrame" class="h-[300px] w-full min-w-0">
+            <div v-else-if="balanceOverTimeQuery.data?.length" ref="balanceOverTimeChartFrame" class="h-[300px] w-full min-w-0">
               <VChart
                 v-if="balanceOverTimeChartFrameWidth > 0"
                 :key="`${balanceOverTimePeriod}:${balanceOverTimeQuery.data.length}`"
@@ -330,13 +330,13 @@
               />
 
               <UTable
+                v-if="snapshotsQuery.data?.length"
                 v-model:sorting="tableSorting"
                 v-model:column-visibility="balanceColumnVisibility"
                 :data="balanceTableData"
                 :columns="balanceTableColumns"
                 :grouping="balanceGrouping"
                 :grouping-options="balanceGroupingOptions"
-                :empty="balanceTableEmpty"
                 :ui="{ root: 'min-w-full', td: 'empty:p-0' }"
                 virtualize
                 sticky
@@ -948,13 +948,6 @@ const balanceTableData = computed<BalanceRow[]>(() => {
     return snapshotTableRows.value;
   }
   return dailyTableRows.value;
-});
-
-const balanceTableEmpty = computed(() => {
-  if (tableView.value === "snapshots") {
-    return snapshotsQuery.isFetching ? "" : "No snapshots yet.";
-  }
-  return snapshotsQuery.isFetching ? "" : "No data.";
 });
 
 const balanceGroupStatsByKey = computed(() => {

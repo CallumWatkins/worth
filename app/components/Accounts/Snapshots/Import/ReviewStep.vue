@@ -89,7 +89,7 @@
               </div>
 
               <div v-if="row.original.action === 'skip_blank_amount'" class="text-muted">
-                Blank amount row skipped.
+                Skipped because the balance is blank.
               </div>
 
               <div

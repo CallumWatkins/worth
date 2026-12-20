@@ -66,13 +66,13 @@
                   suffix="%"
                 />
                 <span v-else :class="changeClass">—</span>
-                <span class="text-muted text-xs">vs last month</span>
+                <span class="text-muted text-xs">vs 30 days ago</span>
               </span>
             </div>
           </template>
           <div class="flex gap-4 *:min-w-32">
             <UPageCard
-              title="Monthly yield"
+              title="30-day change"
               variant="subtle"
               :ui="{
                 title: 'text-muted text-sm whitespace-nowrap'
@@ -222,18 +222,18 @@
                     Total balance over time
                   </div>
                   <div class="text-[15px] text-muted mt-1">
-                    Growth trajectory over
+                    Balance trend
                     <template v-if="balanceOverTimePeriod === '1M'">
-                      the last month
+                      over the last month
                     </template>
                     <template v-else-if="balanceOverTimePeriod === '6M'">
-                      the last 6 months
+                      over the last 6 months
                     </template>
                     <template v-else-if="balanceOverTimePeriod === '1Y'">
-                      the last year
+                      over the last year
                     </template>
                     <template v-else-if="balanceOverTimePeriod === 'MAX'">
-                      all time
+                      since your first snapshot
                     </template>
                   </div>
                 </div>
@@ -261,7 +261,7 @@
               :title="balanceOverTimeQuery.error.message"
               :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
             />
-            <div v-if="!balanceOverTimeQuery.data?.length" class="h-[300px] flex items-center justify-center text-muted">
+            <div v-if="!balanceOverTimeQuery.data?.length && !balanceOverTimeQuery.isError" class="h-[300px] flex items-center justify-center text-muted">
               <div class="inline-flex items-center gap-2">
                 <UIcon
                   v-if="balanceOverTimeQuery.isFetching"
@@ -272,9 +272,9 @@
               </div>
             </div>
             <DashboardBalanceOverTimeChart
-              v-else
-              :key="`${balanceOverTimePeriod}:${balanceOverTimeQuery.data?.length ?? 0}`"
-              :points="balanceOverTimeQuery.data ?? []"
+              v-else-if="balanceOverTimeQuery.data?.length"
+              :key="`${balanceOverTimePeriod}:${balanceOverTimeQuery.data.length}`"
+              :points="balanceOverTimeQuery.data"
             />
           </UPageCard>
         </UPageGrid>

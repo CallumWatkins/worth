@@ -20,13 +20,13 @@
                   £148,710.36
                 </div>
                 <div class="mt-1 text-sm text-primary/80">
-                  +1.9% this month
+                  +1.9% vs 30 days ago
                 </div>
               </div>
 
               <div class="rounded-2xl border border-default bg-zinc-900 p-4">
                 <div class="mb-3 text-xs uppercase tracking-wide text-zinc-400">
-                  Monthly yield
+                  30-day change
                 </div>
                 <div class="text-xl font-semibold text-success">
                   +£2,758.22

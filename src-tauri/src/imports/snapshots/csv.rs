@@ -553,7 +553,7 @@ fn parse_candidate(
         match options.blank_amount_policy {
             CsvSnapshotImportBlankAmountPolicy::Skip => {}
             CsvSnapshotImportBlankAmountPolicy::Zero => {}
-            CsvSnapshotImportBlankAmountPolicy::Error => issues.push("Missing amount".to_string()),
+            CsvSnapshotImportBlankAmountPolicy::Error => issues.push("Missing balance".to_string()),
         }
     } else if matches!(balance_minor_result, Err(ParseAmountMinorError::TooLarge)) {
         issues.push("Balance is too large".to_string());
@@ -1032,7 +1032,7 @@ mod tests {
             rows[1].issues,
             vec!["Date does not match the selected format"]
         );
-        assert_eq!(rows[2].issues, vec!["Missing amount"]);
+        assert_eq!(rows[2].issues, vec!["Missing balance"]);
         assert_eq!(
             rows[3].issues,
             vec!["Balance does not match the selected format"]
@@ -1106,7 +1106,7 @@ mod tests {
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].source_row_number, 2);
         assert_eq!(rows[0].raw_amount, "");
-        assert_eq!(rows[0].issues, vec!["Missing amount"]);
+        assert_eq!(rows[0].issues, vec!["Missing balance"]);
     }
 
     #[test]
