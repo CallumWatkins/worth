@@ -61,13 +61,8 @@
         >
           <template #body>
             <div class="flex flex-row items-center justify-between">
-              <div>
-                <div class="text-base font-semibold text-highlighted">
-                  Accounts
-                </div>
-                <div class="text-[15px] text-muted mt-1">
-                  Accounts at this institution
-                </div>
+              <div class="text-base font-semibold text-highlighted">
+                Accounts
               </div>
               <AccountsTableViewOptions
                 v-model:group-by="options.groupBy"

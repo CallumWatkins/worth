@@ -161,7 +161,7 @@
           <UFormField
             v-if="hasFeedbackSurvey"
             label="Feedback"
-            description="Share a bug, suggestion, or piece of feedback."
+            description="Report a bug or suggest a change."
             orientation="horizontal"
             :ui="settingsFieldUi"
           >

@@ -24,8 +24,7 @@
         v-else-if="warningCount > 0"
         color="warning"
         variant="subtle"
-        title="Review warnings before importing"
-        :description="`${warningCount} ${warningCount === 1 ? 'warning' : 'warnings'} found. Review the highlighted notes below before importing.`"
+        title="Review the highlighted notes before importing"
       />
 
       <UAlert
