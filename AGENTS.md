@@ -36,6 +36,7 @@ Worth is a balance tracking desktop app built with **Tauri 2 (Rust)** + **Nuxt 4
 
 - Before committing, give the user a chance to review the changes and proposed commit message. Wait for explicit approval to commit.
 - Before opening a pull request (including a draft), present the changes, proposed title, and body for review. Wait for explicit approval to create the PR. Commit approval alone does not authorise PR creation.
+- Open pull requests as ready for review by default. Use a draft if the user requests one or the work is incomplete when the PR is created.
 - If the changes differ materially from what the user approved, present them again and wait for fresh approval.
 
 #### Branches
