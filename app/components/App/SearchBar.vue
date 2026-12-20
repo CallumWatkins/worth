@@ -17,6 +17,7 @@
       item: 'gap-2.5 items-center'
     }"
     :content="endPopupContent"
+    @keydown.esc="!$event.isComposing && searchInputMenu?.inputRef?.blur()"
     @update:model-value="onSelect"
   >
     <template #item-leading="{ item }">
