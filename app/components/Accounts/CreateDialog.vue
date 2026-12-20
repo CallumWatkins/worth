@@ -76,7 +76,7 @@
               </UBadge>
             </template>
             <template #create-item-label="{ item }">
-              Create new institution "{{ item }}"
+              Create institution "{{ item }}"
             </template>
           </USelectMenu>
         </UFormField>

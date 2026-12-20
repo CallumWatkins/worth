@@ -10,7 +10,7 @@
     >
       <template #links>
         <UButton
-          label="Add new institution"
+          label="Create institution"
           icon="i-lucide-plus"
           color="primary"
           variant="solid"
@@ -165,7 +165,7 @@ const institutionsQuery = proxyRefs(useQuery({
 
 useContextualKeyboardShortcuts([
   {
-    label: "Add new institution",
+    label: "Create institution",
     combos: [["meta", "N"]],
     handler: () => {
       createDialogOpen.value = true;

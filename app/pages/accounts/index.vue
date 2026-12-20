@@ -17,7 +17,7 @@
         />
 
         <UButton
-          label="Add new account"
+          label="Create account"
           icon="i-lucide-plus"
           color="primary"
           variant="solid"
@@ -154,7 +154,7 @@ watch(() => route.query.label, (value) => {
 
 useContextualKeyboardShortcuts([
   {
-    label: "Add new account",
+    label: "Create account",
     combos: [["meta", "N"]],
     handler: () => {
       createDialogOpen.value = true;

@@ -24,7 +24,7 @@
           :to="{ name: 'institutions-id-settings', params: { id: institutionQuery.data.id } }"
         />
         <UButton
-          label="Add account"
+          label="Create account"
           icon="i-lucide-plus"
           color="primary"
           variant="solid"
@@ -172,7 +172,7 @@ const { labelItems, typeItems, statusItems, balanceItems, hasFilters, filteredAc
 
 useContextualKeyboardShortcuts([
   {
-    label: "Add new account",
+    label: "Create account",
     combos: [["meta", "N"]],
     handler: () => {
       if (institutionQuery.isSuccess) {
