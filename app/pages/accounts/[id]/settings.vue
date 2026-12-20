@@ -41,7 +41,7 @@
               color="error"
               variant="subtle"
               orientation="horizontal"
-              :title="institutionsQuery.error.message"
+              title="Could not load institutions"
               :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
             />
 
@@ -87,7 +87,7 @@
                   </UBadge>
                 </template>
                 <template #create-item-label="{ item }">
-                  Create new institution "{{ item }}"
+                  Create institution "{{ item }}"
                 </template>
               </USelectMenu>
             </UFormField>
@@ -320,7 +320,7 @@ useResourcePageError({
   resourceQueryKey: accountQueryKey,
   resourceIsError: computed(() => accountQuery.isError),
   resourceError: computed(() => accountQuery.error),
-  fallbackErrorMessage: "Failed to load account"
+  fallbackErrorMessage: "Could not load account"
 });
 
 const institutionsQuery = proxyRefs(useQuery({

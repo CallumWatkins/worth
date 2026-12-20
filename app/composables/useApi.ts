@@ -4,13 +4,13 @@ import { createReportedApiError, getApiErrorProperties, reportHandledError } fro
 
 export const formatApiError = (error: ApiError): string => {
   if (error === "Db") return "Database error";
-  if (error === "NotFound") return "Not found";
+  if (error === "NotFound") return "Worth could not find this item.";
   if (typeof error === "object" && "Validation" in error) {
     const joined = error.Validation.map((issue) => issue.message).join("; ");
-    return joined.length ? `Validation error: ${joined}` : "Validation error";
+    return joined || "Validation error";
   }
 
-  return "Unknown error";
+  return "Worth could not complete this action. Please try again.";
 };
 
 export const validationIssuesFromApiError = (error: ApiError): ValidationIssue[] => {

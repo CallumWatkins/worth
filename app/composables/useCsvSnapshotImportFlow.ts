@@ -163,7 +163,7 @@ export function useCsvSnapshotImportFlow(params: UseCsvSnapshotImportFlowParams)
       }
 
       inspection.value = null;
-      params.setErrorMessage(error instanceof Error ? error.message : "Failed to inspect import source");
+      params.setErrorMessage(error instanceof ApiCommandError ? error.message : "Could not read the CSV file. Check that you can open it and try again.");
     } finally {
       if (isCurrentInspectRequest(requestId, file, fileHasHeaderRow)) {
         inspectPending.value = false;
@@ -205,7 +205,7 @@ export function useCsvSnapshotImportFlow(params: UseCsvSnapshotImportFlowParams)
         reportHandledError(error, { source: "csv_import_preview" });
       }
 
-      params.setErrorMessage(error instanceof Error ? error.message : "Failed to preview import");
+      params.setErrorMessage(error instanceof ApiCommandError ? error.message : "Could not preview the import. Please try again.");
       return false;
     } finally {
       previewPending.value = false;
@@ -269,7 +269,7 @@ export function useCsvSnapshotImportFlow(params: UseCsvSnapshotImportFlowParams)
         reportHandledError(error, { source: "csv_import_commit" });
       }
 
-      params.setErrorMessage(error instanceof Error ? error.message : "Failed to import snapshots");
+      params.setErrorMessage(error instanceof ApiCommandError ? error.message : "Could not import snapshots.");
       return false;
     }
   }

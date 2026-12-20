@@ -1,8 +1,8 @@
 <template>
   <UModal
     v-model:open="open"
-    title="Licenses"
-    description="License notices for Worth and the third-party software included in this app."
+    title="Licences"
+    description="Licence notices for Worth and the third-party software included in this app."
     :ui="{
       content: 'max-w-3xl h-full',
       body: 'flex min-h-0 sm:p-0 p-0'
@@ -10,15 +10,14 @@
   >
     <template #body>
       <div v-if="licensesQuery.isPending" class="flex min-h-48 w-full items-center justify-center px-4 py-4 text-sm text-muted sm:px-6 sm:py-6">
-        Loading license notices...
+        Loading licence notices...
       </div>
 
       <div v-else-if="licensesQuery.isError" class="px-4 py-4 sm:px-6 sm:py-6 w-full">
         <UAlert
           color="warning"
           variant="subtle"
-          title="License notices unavailable"
-          :description="licensesQuery.error.message"
+          title="Could not load licence notices"
         />
       </div>
 
@@ -57,7 +56,7 @@
               </div>
               <div>
                 <dt class="text-muted">
-                  License
+                  Licence
                 </dt>
                 <dd class="font-medium text-highlighted wrap-break-word">
                   {{ appLicenseNotice.license }}
@@ -67,14 +66,14 @@
 
             <div class="space-y-2">
               <div class="text-sm text-muted">
-                License Text
+                Licence text
               </div>
-              <pre tabindex="0" aria-label="Worth license text" class="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated/50 p-3 text-xs leading-relaxed text-toned select-text">{{ appLicenseNotice.licenseText }}</pre>
+              <pre tabindex="0" aria-label="Worth licence text" class="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated/50 p-3 text-xs leading-relaxed text-toned select-text">{{ appLicenseNotice.licenseText }}</pre>
             </div>
 
             <div class="space-y-2">
               <div class="text-sm text-muted">
-                Brand Notice
+                Brand notice
               </div>
               <pre tabindex="0" aria-label="Worth brand notice" class="whitespace-pre-wrap rounded-lg bg-elevated/50 p-3 text-xs leading-relaxed text-toned select-text">{{ appLicenseNotice.brandNotice }}</pre>
             </div>
@@ -139,7 +138,7 @@
                   </div>
                   <div>
                     <dt class="text-muted">
-                      License
+                      Licence
                     </dt>
                     <dd class="font-medium text-highlighted wrap-break-word">
                       {{ item.packageItem.license }}
@@ -153,9 +152,9 @@
                   class="space-y-2"
                 >
                   <div class="text-sm text-muted">
-                    {{ text.kind === 'notice' ? 'Notice Text' : 'License Text' }}{{ duplicateTextLabel(item.packageItem.texts, text, textIndex) }}
+                    {{ text.kind === 'notice' ? 'Notice text' : 'Licence text' }}{{ duplicateTextLabel(item.packageItem.texts, text, textIndex) }}
                   </div>
-                  <pre tabindex="0" :aria-label="`${item.packageItem.name} ${text.kind} text`" class="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated/50 p-3 text-xs leading-relaxed text-toned select-text">{{ text.text }}</pre>
+                  <pre tabindex="0" :aria-label="`${item.packageItem.name} ${text.kind === 'notice' ? 'notice' : 'licence'} text`" class="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated/50 p-3 text-xs leading-relaxed text-toned select-text">{{ text.text }}</pre>
                 </div>
               </div>
             </template>
@@ -293,11 +292,11 @@ async function fetchLicenseNotices() {
   try {
     response = await fetch(noticesPath, { cache: "no-store" });
   } catch {
-    throw new Error("Failed to fetch license notices.");
+    throw new Error("Failed to fetch licence notices.");
   }
 
   if (response.status === 404 || (response.ok && response.headers.get("content-type")?.includes("text/html"))) {
-    throw new Error("License notices have not been generated for this build.");
+    throw new Error("Licence notices have not been generated for this build.");
   }
 
   if (!response.ok) {
@@ -308,7 +307,7 @@ async function fetchLicenseNotices() {
     return response.json() as Promise<LicenseNotices>;
   }
 
-  if (!response.body) throw new Error("License notice response body is empty.");
+  if (!response.body) throw new Error("Licence notice response body is empty.");
   return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).json() as Promise<LicenseNotices>;
 }
 </script>

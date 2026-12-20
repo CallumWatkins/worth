@@ -6,7 +6,7 @@
       color="error"
       variant="subtle"
       orientation="horizontal"
-      :title="dashboardQuery.error.message"
+      title="Could not load the dashboard"
       :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
     />
 
@@ -14,7 +14,7 @@
 
     <template v-else-if="dashboardQuery.isSuccess">
       <UPageHeader
-        title="Balance Overview"
+        title="Balance overview"
         description="A summary of your account balances"
         :ui="{
           root: 'pb-0 border-none',
@@ -27,7 +27,7 @@
       </UPageHeader>
       <UPageBody class="space-y-8">
         <UPageCard
-          title="Total Current Balance"
+          title="Total current balance"
           orientation="horizontal"
           variant="outline"
           spotlight
@@ -66,13 +66,13 @@
                   suffix="%"
                 />
                 <span v-else :class="changeClass">—</span>
-                <span class="text-muted text-xs">vs last month</span>
+                <span class="text-muted text-xs">vs 30 days ago</span>
               </span>
             </div>
           </template>
           <div class="flex gap-4 *:min-w-32">
             <UPageCard
-              title="Monthly Yield"
+              title="30-day change"
               variant="subtle"
               :ui="{
                 title: 'text-muted text-sm whitespace-nowrap'
@@ -97,7 +97,7 @@
             </UPageCard>
             <UPageCard
               :to="{ name: 'accounts' }"
-              title="Active Accounts"
+              title="Active accounts"
               variant="subtle"
               :ui="{
                 title: 'text-muted text-sm whitespace-nowrap'
@@ -119,7 +119,7 @@
             </UPageCard>
             <UPageCard
               :to="{ name: 'institutions' }"
-              title="Active Institutions"
+              title="Active institutions"
               variant="subtle"
               :ui="{
                 title: 'text-muted text-sm whitespace-nowrap'
@@ -143,7 +143,7 @@
         </UPageCard>
         <UPageGrid>
           <UPageCard
-            title="Balance by Account Type"
+            title="Balance by account type"
             description="Portfolio allocation"
             spotlight
             :ui="{
@@ -219,21 +219,21 @@
               <div class="flex flex-row items-center justify-between">
                 <div>
                   <div class="text-base font-semibold text-highlighted">
-                    Total Balance Over Time
+                    Total balance over time
                   </div>
                   <div class="text-[15px] text-muted mt-1">
-                    Growth trajectory over
+                    Balance trend
                     <template v-if="balanceOverTimePeriod === '1M'">
-                      the last month
+                      over the last month
                     </template>
                     <template v-else-if="balanceOverTimePeriod === '6M'">
-                      the last 6 months
+                      over the last 6 months
                     </template>
                     <template v-else-if="balanceOverTimePeriod === '1Y'">
-                      the last year
+                      over the last year
                     </template>
                     <template v-else-if="balanceOverTimePeriod === 'MAX'">
-                      all time
+                      since your first snapshot
                     </template>
                   </div>
                 </div>
@@ -258,10 +258,10 @@
               color="error"
               variant="subtle"
               orientation="horizontal"
-              :title="balanceOverTimeQuery.error.message"
+              title="Could not load balance history"
               :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
             />
-            <div v-if="!balanceOverTimeQuery.data?.length" class="h-[300px] flex items-center justify-center text-muted">
+            <div v-if="!balanceOverTimeQuery.data?.length && !balanceOverTimeQuery.isError" class="h-[300px] flex items-center justify-center text-muted">
               <div class="inline-flex items-center gap-2">
                 <UIcon
                   v-if="balanceOverTimeQuery.isFetching"
@@ -272,9 +272,9 @@
               </div>
             </div>
             <DashboardBalanceOverTimeChart
-              v-else
-              :key="`${balanceOverTimePeriod}:${balanceOverTimeQuery.data?.length ?? 0}`"
-              :points="balanceOverTimeQuery.data ?? []"
+              v-else-if="balanceOverTimeQuery.data?.length"
+              :key="`${balanceOverTimePeriod}:${balanceOverTimeQuery.data.length}`"
+              :points="balanceOverTimeQuery.data"
             />
           </UPageCard>
         </UPageGrid>

@@ -11,7 +11,7 @@ export function useDashboardAccountSelection() {
   const pendingInclusions = ref(new Map<number, boolean>());
   const saveError = ref<string>();
   let isSaving = false;
-  const errorMessage = computed(() => accountsQuery.error?.message ?? saveError.value);
+  const errorMessage = computed(() => accountsQuery.isError ? "Could not load accounts" : saveError.value);
   const includedIds = computed<number[]>((previous) => {
     const ids = accounts.value
       .filter((account) => pendingInclusions.value.get(account.id) ?? account.include_in_dashboard)

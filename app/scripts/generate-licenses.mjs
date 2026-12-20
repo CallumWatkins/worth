@@ -729,7 +729,7 @@ async function collectPackageTexts(noticePackage, warnings) {
     texts.push({
       title: "License text unavailable",
       kind: "notice",
-      text: "No bundled license or notice text was found for this package, and no standard SPDX license text was available from its license metadata."
+      text: "No bundled licence or notice text was found for this package, and no standard SPDX licence text was available from its licence metadata."
     });
   }
 

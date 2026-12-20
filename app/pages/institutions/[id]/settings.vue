@@ -130,7 +130,7 @@ useResourcePageError({
   resourceQueryKey: institutionQueryKey,
   resourceIsError: computed(() => institutionQuery.isError),
   resourceError: computed(() => institutionQuery.error),
-  fallbackErrorMessage: "Failed to load institution"
+  fallbackErrorMessage: "Could not load institution"
 });
 
 const submitError = ref<string | null>(null);

@@ -54,7 +54,8 @@
     </template>
 
     <template #empty>
-      No results
+      <span v-if="searchQuery.isError">Could not load search results</span>
+      <span v-else-if="searchQuery.isSuccess">No results</span>
     </template>
   </UInputMenu>
 </template>

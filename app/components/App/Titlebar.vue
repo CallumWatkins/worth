@@ -44,7 +44,7 @@
     <div v-if="!isMac" class="flex h-full shrink-0" role="group" aria-label="Window controls">
       <UButton
         square
-        aria-label="Minimize window"
+        aria-label="Minimise window"
         tabindex="-1"
         color="neutral"
         variant="ghost"
@@ -59,7 +59,7 @@
       <UButton
         id="window-maximize"
         square
-        :aria-label="maximized ? 'Restore window' : 'Maximize window'"
+        :aria-label="maximized ? 'Restore window' : 'Maximise window'"
         tabindex="-1"
         color="neutral"
         variant="ghost"

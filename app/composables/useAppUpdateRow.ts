@@ -90,7 +90,7 @@ export function useAppUpdateRow() {
         title,
         titleProps,
         description: stateQueryFailed ? "Update status is unavailable." : "Checking for updates...",
-        error: commandErrorValue ?? getStateErrorReason(null, stateQueryFailed),
+        error: commandErrorValue,
         control: { kind: "none" }
       };
     }
@@ -314,10 +314,10 @@ function getMockUpdateState(currentVersion: string, updatedAt: string, status: A
 }
 
 function getStateErrorReason(
-  status: AppUpdateStatusDto | null,
+  status: AppUpdateStatusDto,
   stateQueryFailed: boolean
 ) {
-  if (status?.kind === "error") return getUpdateErrorReason(status.code);
+  if (status.kind === "error") return getUpdateErrorReason(status.code);
   if (stateQueryFailed) return "Worth could not load update status.";
   return null;
 }

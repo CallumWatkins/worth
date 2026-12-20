@@ -24,7 +24,7 @@
           :to="{ name: 'institutions-id-settings', params: { id: institutionQuery.data.id } }"
         />
         <UButton
-          label="Add account"
+          label="Create account"
           icon="i-lucide-plus"
           color="primary"
           variant="solid"
@@ -61,13 +61,8 @@
         >
           <template #body>
             <div class="flex flex-row items-center justify-between">
-              <div>
-                <div class="text-base font-semibold text-highlighted">
-                  Accounts
-                </div>
-                <div class="text-[15px] text-muted mt-1">
-                  Accounts at this institution
-                </div>
+              <div class="text-base font-semibold text-highlighted">
+                Accounts
               </div>
               <AccountsTableViewOptions
                 v-model:group-by="options.groupBy"
@@ -173,7 +168,7 @@ const { labelItems, typeItems, statusItems, balanceItems, hasFilters, filteredAc
 
 useContextualKeyboardShortcuts([
   {
-    label: "Add new account",
+    label: "Create account",
     combos: [["meta", "N"]],
     handler: () => {
       if (institutionQuery.isSuccess) {
@@ -189,7 +184,7 @@ useResourcePageError({
   resourceQueryKey: institutionQueryKey,
   resourceIsError: computed(() => institutionQuery.isError),
   resourceError: computed(() => institutionQuery.error),
-  fallbackErrorMessage: "Failed to load institution"
+  fallbackErrorMessage: "Could not load institution"
 });
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => {

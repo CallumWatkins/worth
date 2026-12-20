@@ -15,7 +15,7 @@
         color="error"
         variant="subtle"
         orientation="horizontal"
-        :title="settingsQuery.error.message"
+        title="Could not load settings"
         :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
       />
 
@@ -161,7 +161,7 @@
           <UFormField
             v-if="hasFeedbackSurvey"
             label="Feedback"
-            description="Share a bug, suggestion, or piece of feedback."
+            description="Report a bug or suggest a change."
             orientation="horizontal"
             :ui="settingsFieldUi"
           >
@@ -192,8 +192,8 @@
           </UFormField>
 
           <UFormField
-            label="Licenses"
-            description="View license notices for Worth and included third-party software."
+            label="Licences"
+            description="View licence notices for Worth and included third-party software."
             orientation="horizontal"
             :ui="settingsFieldUi"
           >
@@ -204,7 +204,7 @@
               variant="subtle"
               @click="licensesOpen = true"
             >
-              View licenses
+              View licences
             </UButton>
           </UFormField>
 

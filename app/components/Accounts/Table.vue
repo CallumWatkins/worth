@@ -504,7 +504,7 @@ const columns = computed<TableColumn<Account>[]>(() => {
     },
     {
       id: "firstChange",
-      header: ({ column }) => sortableHeader(column, "First change"),
+      header: ({ column }) => sortableHeader(column, "First snapshot"),
       accessorFn: (row) => row.first_snapshot_date ?? undefined,
       aggregationFn: (_columnId, leafRows: TableRow<Account>[]) => {
         return aggregateSnapshotDate(leafRows, (account) => account.first_snapshot_date, "first");
@@ -514,7 +514,7 @@ const columns = computed<TableColumn<Account>[]>(() => {
     {
       id: "lastChange",
       accessorFn: (row) => row.latest_snapshot_date ?? undefined,
-      header: ({ column }) => sortableHeader(column, "Last change"),
+      header: ({ column }) => sortableHeader(column, "Last snapshot"),
       aggregationFn: (_columnId, leafRows: TableRow<Account>[]) => {
         return aggregateSnapshotDate(leafRows, (account) => account.latest_snapshot_date, "last");
       },

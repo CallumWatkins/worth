@@ -17,7 +17,7 @@
         />
 
         <UButton
-          label="Add New Account"
+          label="Create account"
           icon="i-lucide-plus"
           color="primary"
           variant="solid"
@@ -31,7 +31,7 @@
         color="error"
         variant="subtle"
         orientation="horizontal"
-        :title="accountsQuery.error.message"
+        title="Could not load accounts"
         :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
       />
 
@@ -154,7 +154,7 @@ watch(() => route.query.label, (value) => {
 
 useContextualKeyboardShortcuts([
   {
-    label: "Add new account",
+    label: "Create account",
     combos: [["meta", "N"]],
     handler: () => {
       createDialogOpen.value = true;

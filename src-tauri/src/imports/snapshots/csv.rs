@@ -208,10 +208,10 @@ fn parse_csv(
         .from_reader(input.content.as_bytes());
 
     let header_columns = if input.has_header_row {
-        let headers = reader.headers().map_err(|error| {
+        let headers = reader.headers().map_err(|_| {
             vec![issue(
                 "source",
-                &format!("Could not read CSV headers: {error}"),
+                "Could not read the column names in the first row of the CSV file.",
             )]
         })?;
         normalize_headers(headers.iter().collect())
@@ -222,10 +222,10 @@ fn parse_csv(
     let mut rows = Vec::new();
     for (index, record) in reader.records().enumerate() {
         let source_row_number = index + if input.has_header_row { 2 } else { 1 };
-        let record = record.map_err(|error| {
+        let record = record.map_err(|_| {
             vec![issue(
                 "source",
-                &format!("Could not read CSV row {source_row_number}: {error}"),
+                &format!("Could not read row {source_row_number} of the CSV file."),
             )]
         })?;
         let values = record
@@ -553,7 +553,7 @@ fn parse_candidate(
         match options.blank_amount_policy {
             CsvSnapshotImportBlankAmountPolicy::Skip => {}
             CsvSnapshotImportBlankAmountPolicy::Zero => {}
-            CsvSnapshotImportBlankAmountPolicy::Error => issues.push("Missing amount".to_string()),
+            CsvSnapshotImportBlankAmountPolicy::Error => issues.push("Missing balance".to_string()),
         }
     } else if matches!(balance_minor_result, Err(ParseAmountMinorError::TooLarge)) {
         issues.push("Balance is too large".to_string());
@@ -1032,7 +1032,7 @@ mod tests {
             rows[1].issues,
             vec!["Date does not match the selected format"]
         );
-        assert_eq!(rows[2].issues, vec!["Missing amount"]);
+        assert_eq!(rows[2].issues, vec!["Missing balance"]);
         assert_eq!(
             rows[3].issues,
             vec!["Balance does not match the selected format"]
@@ -1106,7 +1106,7 @@ mod tests {
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].source_row_number, 2);
         assert_eq!(rows[0].raw_amount, "");
-        assert_eq!(rows[0].issues, vec!["Missing amount"]);
+        assert_eq!(rows[0].issues, vec!["Missing balance"]);
     }
 
     #[test]

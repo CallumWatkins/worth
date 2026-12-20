@@ -10,7 +10,7 @@
       />
     </UFormField>
 
-    <UFormField label="Amount column">
+    <UFormField label="Balance column">
       <USelect
         :model-value="modelValue.source.amount_column"
         :items="columnItems"
@@ -103,7 +103,7 @@
       />
     </UFormField>
 
-    <UFormField label="Blank amount cell" description="What to do when an imported row has a date but no amount.">
+    <UFormField label="Blank balance cell" description="What to do when an imported row has a date but no balance.">
       <USelect
         :model-value="modelValue.source.blank_amount_policy"
         :items="blankAmountPolicyItems"

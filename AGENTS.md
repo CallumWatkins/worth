@@ -8,6 +8,53 @@ Worth is a balance tracking desktop app built with **Tauri 2 (Rust)** + **Nuxt 4
 - A **missing day** means the balance is unchanged since the previous stored value
 - All data is stored **locally only** (not saved in the cloud)
 
+### Development principles
+
+- Understand the problem and current behaviour before editing. Prefer the smallest change that fully addresses the problem.
+- Find comparable implementations in the repository and follow their conventions for naming, structure, abstractions, and error handling.
+- Keep changes focused. Avoid unrelated refactoring, formatting, and cleanup. Introduce abstractions only when they benefit the current implementation.
+- Weigh edge cases by likelihood and impact. Avoid adding significant complexity for rare cases that existing behaviour already handles acceptably.
+- Review the final diff for correctness, simplicity, and consistency with the rest of the repository before presenting it to the user.
+
+### User-facing copy
+
+- Use British English (`en-GB`).
+- Use the Oxford comma before the final “and” or “or” in lists of three or more items.
+- Use sentence case for headings, labels, buttons, and menu items.
+- Keep copy accurate, concise, clear, and purposeful. Prefer plain language and active voice.
+- Avoid unnecessary or repetitive copy. Use supporting text where it helps users understand a feature, make a decision, or complete a task.
+- Maintain a calm, friendly, and professional tone. Avoid marketing language, exaggerated enthusiasm, and forced personality.
+- Use consistent terminology throughout the application. Check the [formal terminology](README.md#terminology) and existing copy before introducing new terms.
+- Prefer specific, action-oriented button labels. Use familiar, conventional labels where the outcome is clear from context.
+- Explain what went wrong and suggest a recovery step where useful. Avoid blaming the user or exposing unnecessary technical details.
+- Make the consequences of destructive actions clear.
+- Avoid making judgements about the user's financial position or behaviour.
+
+### Git workflow
+
+#### Review and approval
+
+- Before committing, give the user a chance to review the changes and proposed commit message. Wait for explicit approval to commit.
+- Before opening a pull request (including a draft), present the changes, proposed title, and body for review. Wait for explicit approval to create the PR. Commit approval alone does not authorise PR creation.
+- If the changes differ materially from what the user approved, present them again and wait for fresh approval.
+
+#### Branches
+
+- Use `<type>/<short-kebab-case-description>`, such as `feat/account-grouping` or `fix/keyboard-navigation`. Use `release/<version>` for releases.
+- Choose a type that matches the purpose of the branch, such as `feat`, `fix`, `refactor`, `docs`, `chore`, `test`, or `ci`. Never use the `codex/` prefix.
+
+#### Commit subjects and pull request titles
+
+- Use `type(scope): description`, for example `fix(charts): preserve keyboard focus when switching ranges`.
+- Choose a concise scope for the affected feature or subsystem. Reuse an existing scope from the Git history where appropriate.
+- Describe the purpose of the change in the imperative mood. Start the description with a lowercase letter and omit the trailing full stop.
+
+#### Pull request bodies
+
+- Keep the body very short and easy to understand. Prefer imperative bullet points describing features, fixes, or changes in behaviour.
+- Include implementation details only when they affect how another system behaves or when the main change is a refactor.
+- Omit boilerplate, redundant headings, restatements of the title, checklists, and local test summaries.
+
 ### Tech stack
 
 - **Frontend**: Nuxt 4, Nuxt UI 4, TailwindCSS 4, TypeScript, TanStack Vue Query, ECharts
@@ -89,11 +136,11 @@ Problems running `cargo` commands ("rustup could not choose a version of cargo t
 
 - **Frontend API wrapper**: `app/composables/useApi.ts` wraps commands from `bindings.ts` and automatically unwraps `Result<T, ApiError>` to `T`.
 
-### Preferences
+### Code conventions
 
 - Avoid writing helper functions that are only used once; prefer to inline the code (including in Vue templates, where appropriate).
 - TanStack Query must be used for all data fetching.
 - In Rust, prefer iterators over loops.
 - In Vue, prefer existing Nuxt UI components over custom elements (where possible). View the available components and a link to their docs at https://ui.nuxt.com/llms.txt.
-- This is a greenfield project, so there is no need to maintain backwards compatibility.
+- Preserve compatibility with data created by released versions of Worth. There is no need to maintain compatibility with unreleased changes or development data.
 - Avoid compatibility markers or schema versions for artifacts where the producer and consumer ship together.

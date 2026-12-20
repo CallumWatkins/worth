@@ -30,7 +30,7 @@
           color="error"
           variant="subtle"
           orientation="horizontal"
-          :title="institutionsQuery.error.message"
+          title="Could not load institutions"
           :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
         />
 
@@ -76,7 +76,7 @@
               </UBadge>
             </template>
             <template #create-item-label="{ item }">
-              Create new institution "{{ item }}"
+              Create institution "{{ item }}"
             </template>
           </USelectMenu>
         </UFormField>

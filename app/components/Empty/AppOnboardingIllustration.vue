@@ -20,13 +20,13 @@
                   £148,710.36
                 </div>
                 <div class="mt-1 text-sm text-primary/80">
-                  +1.9% this month
+                  +1.9% vs 30 days ago
                 </div>
               </div>
 
               <div class="rounded-2xl border border-default bg-zinc-900 p-4">
                 <div class="mb-3 text-xs uppercase tracking-wide text-zinc-400">
-                  Monthly Yield
+                  30-day change
                 </div>
                 <div class="text-xl font-semibold text-success">
                   +£2,758.22
@@ -36,7 +36,7 @@
 
             <div class="rounded-2xl border border-default bg-zinc-900 p-4">
               <div class="mb-3.5 text-xs uppercase tracking-wide text-zinc-400">
-                Portfolio Allocation
+                Portfolio allocation
               </div>
               <div class="flex items-center gap-10 ms-2 me-4">
                 <svg viewBox="0 0 100 100" class="h-30 w-30 shrink-0 overflow-visible" aria-hidden="true">

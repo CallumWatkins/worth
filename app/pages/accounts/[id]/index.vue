@@ -48,7 +48,7 @@
       <template v-if="accountQuery.isSuccess">
         <div class="flex flex-wrap justify-start gap-4 *:max-w-73 *:flex-[1_1_fit-content]">
           <UPageCard
-            title="Current Balance"
+            title="Current balance"
             variant="subtle"
             :ui="{ title: 'text-muted text-sm whitespace-nowrap' }"
           >
@@ -74,7 +74,7 @@
           />
 
           <UPageCard
-            title="Account Type"
+            title="Account type"
             variant="subtle"
             :ui="{
               title: 'text-muted text-sm whitespace-nowrap',
@@ -97,7 +97,7 @@
 
           <UPageCard
             v-if="accountQuery.data.opened_date != null || accountQuery.data.closed_date != null"
-            title="Account Dates"
+            title="Account dates"
             variant="subtle"
             :ui="{
               title: 'text-muted text-sm whitespace-nowrap',
@@ -117,7 +117,7 @@
           </UPageCard>
 
           <UPageCard
-            title="Monthly Change"
+            title="30-day change"
             variant="subtle"
             :ui="{
               title: 'text-muted text-sm whitespace-nowrap'
@@ -188,21 +188,21 @@
               <div class="flex flex-row items-center justify-between">
                 <div>
                   <div class="text-base font-semibold text-highlighted">
-                    Balance Over Time
+                    Balance over time
                   </div>
                   <div class="text-[15px] text-muted mt-1">
-                    Growth trajectory over
+                    Balance trend
                     <template v-if="balanceOverTimePeriod === '1M'">
-                      the last month
+                      over the last month
                     </template>
                     <template v-else-if="balanceOverTimePeriod === '6M'">
-                      the last 6 months
+                      over the last 6 months
                     </template>
                     <template v-else-if="balanceOverTimePeriod === '1Y'">
-                      the last year
+                      over the last year
                     </template>
                     <template v-else-if="balanceOverTimePeriod === 'MAX'">
-                      all time
+                      since your first snapshot
                     </template>
                   </div>
                 </div>
@@ -228,11 +228,11 @@
               color="error"
               variant="subtle"
               orientation="horizontal"
-              :title="balanceOverTimeQuery.error.message"
+              title="Could not load balance history"
               :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
             />
 
-            <div v-if="!balanceOverTimeQuery.data?.length" class="h-[300px] flex items-center justify-center text-muted">
+            <div v-if="!balanceOverTimeQuery.data?.length && !balanceOverTimeQuery.isError" class="h-[300px] flex items-center justify-center text-muted">
               <div class="inline-flex items-center gap-2">
                 <UIcon
                   v-if="balanceOverTimeQuery.isFetching"
@@ -243,7 +243,7 @@
               </div>
             </div>
 
-            <div v-else ref="balanceOverTimeChartFrame" class="h-[300px] w-full min-w-0">
+            <div v-else-if="balanceOverTimeQuery.data?.length" ref="balanceOverTimeChartFrame" class="h-[300px] w-full min-w-0">
               <VChart
                 v-if="balanceOverTimeChartFrameWidth > 0"
                 :key="`${balanceOverTimePeriod}:${balanceOverTimeQuery.data.length}`"
@@ -325,18 +325,18 @@
                 color="error"
                 variant="subtle"
                 orientation="horizontal"
-                :title="snapshotsQuery.error.message"
+                title="Could not load snapshots"
                 :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
               />
 
               <UTable
+                v-if="snapshotsQuery.data?.length"
                 v-model:sorting="tableSorting"
                 v-model:column-visibility="balanceColumnVisibility"
                 :data="balanceTableData"
                 :columns="balanceTableColumns"
                 :grouping="balanceGrouping"
                 :grouping-options="balanceGroupingOptions"
-                :empty="balanceTableEmpty"
                 :ui="{ root: 'min-w-full', td: 'empty:p-0' }"
                 virtualize
                 sticky
@@ -522,7 +522,7 @@ useResourcePageError({
   resourceQueryKey: accountQueryKey,
   resourceIsError: computed(() => accountQuery.isError),
   resourceError: computed(() => accountQuery.error),
-  fallbackErrorMessage: "Failed to load account"
+  fallbackErrorMessage: "Could not load account"
 });
 
 const snapshotsQuery = proxyRefs(useQuery({
@@ -950,13 +950,6 @@ const balanceTableData = computed<BalanceRow[]>(() => {
     return snapshotTableRows.value;
   }
   return dailyTableRows.value;
-});
-
-const balanceTableEmpty = computed(() => {
-  if (tableView.value === "snapshots") {
-    return snapshotsQuery.isFetching ? "" : "No snapshots yet.";
-  }
-  return snapshotsQuery.isFetching ? "" : "No data.";
 });
 
 const balanceGroupStatsByKey = computed(() => {

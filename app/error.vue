@@ -12,7 +12,7 @@
             size="lg"
             @click="clearError({ redirect: '/' })"
           >
-            Back to Dashboard
+            Back to dashboard
           </UButton>
           <UButton
             v-if="hasErrorDetailsSurvey"
