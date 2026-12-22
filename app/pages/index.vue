@@ -22,7 +22,7 @@
         }"
       >
         <template #links>
-          <DashboardViewOptions />
+          <DashboardViewOptions v-model:smoothing="smoothing" />
         </template>
       </UPageHeader>
       <UPageBody class="space-y-8">
@@ -220,7 +220,7 @@
                     Total balance over time
                   </div>
                   <div class="text-[15px] text-muted mt-1">
-                    Balance trend
+                    {{ smoothing.method === "off" ? "Balance trend" : `${smoothing.days}-day ${smoothing.method}` }}
                     <template v-if="balanceOverTimePeriod === '1M'">
                       over the last month
                     </template>
@@ -273,6 +273,7 @@
               v-else-if="balanceOverTimeQuery.data?.length"
               :key="`${balanceOverTimePeriod}:${balanceOverTimeQuery.data.length}`"
               :points="balanceOverTimeQuery.data"
+              :smoothing="smoothing"
             />
           </UPageCard>
         </UPageGrid>
@@ -285,6 +286,7 @@
 import type { BalanceOverTimePeriod } from "~/generated/bindings";
 import NumberFlow, { continuous } from "@number-flow/vue";
 import { useQuery } from "@tanstack/vue-query";
+import { useLocalStorage } from "@vueuse/core";
 import { useLocaleFormatters } from "~/composables/useLocaleFormatters";
 
 const { formatCurrency } = useLocaleFormatters();
@@ -295,6 +297,10 @@ const { hasErrorDetailsSurvey, getErrorDetailsSurveyAction } = useErrorDetailsSu
 const api = useApi();
 
 const balanceOverTimePeriod = ref<BalanceOverTimePeriod>("6M");
+const smoothing = useLocalStorage<BalanceSmoothing>("worth:dashboard-smoothing", {
+  method: "off",
+  days: 7
+}, { mergeDefaults: true });
 
 const dashboardQuery = proxyRefs(useQuery({
   queryKey: queryKeys.dashboard.summary(),

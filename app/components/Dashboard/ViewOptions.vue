@@ -2,7 +2,7 @@
   <UPopover
     arrow
     :content="endPopupContent"
-    :ui="{ content: 'p-4 w-80' }"
+    :ui="{ content: 'p-4 w-80 max-h-(--reka-popover-content-available-height) overflow-y-auto' }"
   >
     <UButton
       label="View options"
@@ -89,6 +89,57 @@
           </template>
         </USelectMenu>
       </UFormField>
+
+      <UFormField class="mt-4" name="smoothing" label="Balance smoothing">
+        <USelect
+          v-model="smoothing.method"
+          :items="smoothingItems"
+          :ui="{ base: 'ps-11', itemDescription: 'whitespace-normal' }"
+          color="neutral"
+          variant="subtle"
+          class="w-full"
+        >
+          <template #leading>
+            <DashboardSmoothingIcon :method="smoothing.method" />
+          </template>
+          <template v-if="smoothing.method !== 'off'" #trailing>
+            <UButton
+              as="span"
+              role="button"
+              tabindex="0"
+              icon="i-lucide-x"
+              color="neutral"
+              variant="link"
+              aria-label="Turn off balance smoothing"
+              class="p-0"
+              @pointerdown.stop
+              @pointerup.stop
+              @click.stop="smoothing.method = 'off'"
+              @keydown.enter.space.stop.prevent="smoothing.method = 'off'"
+            />
+          </template>
+          <template #item-leading="{ item }">
+            <DashboardSmoothingIcon :method="item.value" />
+          </template>
+        </USelect>
+      </UFormField>
+
+      <UFormField
+        v-if="smoothing.method !== 'off'"
+        class="mt-4"
+        name="smoothingPeriod"
+        label="Smoothing period"
+        :hint="`${smoothing.days} days`"
+      >
+        <USlider
+          v-model="smoothing.days"
+          aria-label="Smoothing period in days"
+          :min="2"
+          :max="31"
+          :step="1"
+          class="py-2"
+        />
+      </UFormField>
     </template>
   </UPopover>
 </template>
@@ -97,6 +148,12 @@
 import type { AccountTypeName } from "~/generated/bindings";
 
 const endPopupContent = useAppPopupContent({ align: "end" });
+const smoothing = defineModel<BalanceSmoothing>("smoothing", { required: true });
+const smoothingItems = [
+  { label: "Off", value: "off" as const },
+  { label: "Median", value: "median" as const, description: "Reduce brief spikes and dips caused by delayed transfers." },
+  { label: "Mean", value: "mean" as const, description: "Average daily balances to show the longer-term trend." }
+];
 
 const { formatCurrencyMinor } = useLocaleFormatters();
 const {
