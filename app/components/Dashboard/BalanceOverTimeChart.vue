@@ -8,10 +8,14 @@
 
 <script lang="ts" setup>
 import type { DashboardBalancePointDto } from "~/generated/bindings";
+import { format } from "echarts/core";
 
-const props = defineProps<{ points: DashboardBalancePointDto[] }>();
+const props = defineProps<{
+  points: DashboardBalancePointDto[]
+  smoothing: BalanceSmoothing
+}>();
 const settings = useSettings();
-const { formatCurrency, formatShortDate } = useLocaleFormatters();
+const { formatCurrency, formatCurrencyMinor, formatShortDate } = useLocaleFormatters();
 
 const chartHeight = 300;
 const lineWidth = 5;
@@ -27,7 +31,10 @@ const negative = {
 };
 
 const option = computed<ECOption>(() => {
-  const values = props.points.map<[string, number]>((point) => [point.date, convertCurrencyMinorUnitsToMajorAmount(point.balance_minor)]);
+  const { points, smoothing } = props;
+  const balances = smoothBalances(points.map((point) => point.balance_minor), smoothing);
+  const values = points.map<[string, number]>((point, index) => [point.date, convertCurrencyMinorUnitsToMajorAmount(balances[index]!)]);
+  const currency = settings.value.default_display_currency_code;
   const minimum = values.reduce((min, [, balance]) => Math.min(min, balance), values[0]?.[1] ?? 0);
   const maximum = values.reduce((max, [, balance]) => Math.max(max, balance), values[0]?.[1] ?? 0);
   const padding = (maximum - minimum || Math.abs(minimum) || 1) * 0.1;
@@ -43,6 +50,13 @@ const option = computed<ECOption>(() => {
   if (minimum < 0 && maximum > 0) {
     const zeroOffset = maximum / (maximum - minimum);
     colorStops.splice(1, 0, { offset: zeroOffset, color: positive.transparent }, { offset: zeroOffset, color: negative.transparent });
+  }
+
+  function balanceRow(label: string, minor: number, color = minor < 0 ? negative.line : positive.line) {
+    const marker = format.getTooltipMarker(color) as string;
+    const amount = format.encodeHTML(formatCurrencyMinor(minor, currency, { signDisplay: "negative" }));
+    return `<span>${marker}<span class="ml-0.5">${format.encodeHTML(label)}</span></span>
+            <span class="text-right font-black">${amount}</span>`;
   }
 
   return {
@@ -66,7 +80,19 @@ const option = computed<ECOption>(() => {
           formatter: ({ value }) => formatShortDate(new Date(value))
         }
       },
-      valueFormatter: (value) => formatCurrency(value as number, settings.value.default_display_currency_code)
+      valueFormatter: (value) => formatCurrency(value as number, currency),
+      formatter: smoothing.method === "off"
+        ? undefined
+        : (params) => {
+          const item = Array.isArray(params) ? params[0] : params;
+          if (!item) return "";
+          const point = points[item.dataIndex]!;
+          return `<div class="grid grid-cols-[auto_auto] gap-x-5 gap-y-2.5 leading-none">
+            <span class="col-span-2">${format.encodeHTML(formatShortDate(point.date))}</span>
+            ${balanceRow("Balance", point.balance_minor, "#a1a1aa")}
+            ${balanceRow(`${smoothing.days}-day ${smoothing.method}`, balances[item.dataIndex]!)}
+          </div>`;
+        }
     },
     grid: { left: 0, right: 0, top: 0, bottom: 0 },
     xAxis: {
