@@ -4,35 +4,36 @@
       <UBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <UPageHeader
+    <SettingsFormHeader
       v-if="accountQuery.isSuccess"
       title="Account settings"
       :description="`${accountQuery.data.institution.name} • ${accountQuery.data.name}`"
-      :ui="{
-        root: 'pb-0 border-none',
-        description: 'mt-1'
-      }"
+      :form-id="formId"
+      :result="saveResult"
+      :disabled="!hasHydrated || form?.loading"
     />
 
-    <UPageBody class="space-y-6">
-      <template v-if="accountQuery.isSuccess && hasHydrated">
-        <UPageCard title="General" description="Update account details and institution">
-          <UForm
-            ref="form"
-            :schema="accountFormSchema"
-            :state="state"
-            :validate-on="['blur']"
-            :validate-on-input-delay="0"
-            class="space-y-4"
-            @submit="onSubmit"
-            @submit.capture="discardEmptyIdentifiers"
-          >
+    <UPageBody class="space-y-6 max-w-3xl">
+      <UTheme v-if="accountQuery.isSuccess && hasHydrated" :props="settingsFormPopupDefaults">
+        <UForm
+          :id="formId"
+          ref="form"
+          :schema="accountFormSchema"
+          :state="state"
+          :validate-on="['blur']"
+          :validate-on-input-delay="0"
+          class="space-y-6"
+          @submit="onSubmit"
+          @submit.capture="discardEmptyIdentifiers"
+          @error="onValidationError"
+        >
+          <UPageCard title="General">
             <UAlert
-              v-if="submitError"
+              v-if="saveResult?.status === 'failed'"
               color="error"
               variant="subtle"
               orientation="horizontal"
-              :title="submitError"
+              :title="saveResult.message"
               :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
             />
 
@@ -46,6 +47,7 @@
             />
 
             <UFormField
+              v-bind="settingsFormFieldProps"
               label="Institution"
               name="institution"
               :error-pattern="/^institution(\..*)?$/"
@@ -58,10 +60,11 @@
                 value-key="value"
                 :create-item="institutionCreateItem"
                 placeholder="Select or create institution"
-                class="w-full"
+                :class="selectClass"
                 :loading="institutionsQuery.isPending"
                 :disabled="institutionsQuery.isPending"
                 :ui="{
+                  content: 'min-w-64',
                   base: typeof institutionMenuValue === 'string' ? 'ps-13' : 'ps-2.5',
                   leading: typeof institutionMenuValue === 'string' ? undefined : 'hidden'
                 }"
@@ -92,162 +95,151 @@
               </USelectMenu>
             </UFormField>
 
-            <UFormField label="Account name" name="name">
-              <UInput
-                v-model="state.name"
-                class="w-full"
-              />
+            <UFormField v-bind="settingsFormFieldProps" label="Account name" name="name">
+              <UInput v-model="state.name" v-bind="settingsNameInputProps" />
             </UFormField>
 
-            <UFormField label="Account type" name="account_type">
+            <UFormField v-bind="settingsFormFieldProps" label="Account type" name="account_type">
               <USelect
                 v-model="state.account_type"
                 :items="accountTypeItems"
-                class="w-full"
+                :class="selectClass"
+                :ui="{ content: 'min-w-fit' }"
               />
             </UFormField>
 
-            <UFormField label="Labels" name="labels" :error-pattern="/^labels(\..*)?$/" hint="Optional">
-              <LabelsPicker v-model="state.labels" />
+            <UFormField
+              v-bind="settingsFormFieldProps"
+              label="Labels"
+              name="labels"
+              :error-pattern="/^labels(\..*)?$/"
+              hint="Optional"
+            >
+              <LabelsPicker v-model="state.labels" :class="settingsTextInputClass" class="[&>p]:text-right" />
             </UFormField>
 
-            <div class="grid grid-cols-2 gap-3">
-              <UFormField label="Currency" name="currency_code">
-                <USelectMenu
-                  v-model="state.currency_code"
-                  :items="supportedCurrencyCodes"
-                  placeholder="Select currency"
-                  class="w-full"
-                />
-              </UFormField>
-
-              <UFormField label="Balance type" name="account_classification">
-                <USelect
-                  v-model="state.account_classification"
-                  :items="accountClassificationItems"
-                  :ui="{ itemDescription: 'whitespace-normal' }"
-                  class="w-full"
-                />
-              </UFormField>
-            </div>
-
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <UFormField label="Opened date" name="opened_date" hint="Optional">
-                <UPopover v-model:open="openedDatePickerOpen" :content="endPopupContent">
-                  <template #anchor>
-                    <UInputDate
-                      :key="dateInputKey"
-                      v-model="state.opened_date"
-                      :range="false"
-                      class="w-full"
-                    >
-                      <template #trailing>
-                        <UButton
-                          color="neutral"
-                          variant="link"
-                          size="sm"
-                          icon="i-lucide-calendar"
-                          aria-label="Select a date"
-                          class="px-0"
-                          @click="openedDatePickerOpen = true"
-                        />
-                      </template>
-                    </UInputDate>
-                  </template>
-
-                  <template #content>
-                    <UCalendar v-model="state.opened_date" class="p-2" />
-                  </template>
-                </UPopover>
-
-                <template #error="{ error }">
-                  {{ error }}
-                  <div v-if="openedDateSnapshotWarningCount > 0" class="mt-2 text-sm text-warning">
-                    This account has {{ openedDateSnapshotWarningCount }} snapshot{{ openedDateSnapshotWarningCount === 1 ? '' : 's' }} before {{ formatShortDate(openedDateValue) }}.
-                  </div>
-                </template>
-              </UFormField>
-
-              <UFormField label="Closed date" name="closed_date" hint="Optional">
-                <UPopover v-model:open="closedDatePickerOpen" :content="endPopupContent">
-                  <template #anchor>
-                    <UInputDate
-                      :key="dateInputKey"
-                      v-model="state.closed_date"
-                      :range="false"
-                      class="w-full"
-                    >
-                      <template #trailing>
-                        <UButton
-                          color="neutral"
-                          variant="link"
-                          size="sm"
-                          icon="i-lucide-calendar"
-                          aria-label="Select a date"
-                          class="px-0"
-                          @click="closedDatePickerOpen = true"
-                        />
-                      </template>
-                    </UInputDate>
-                  </template>
-
-                  <template #content>
-                    <UCalendar v-model="state.closed_date" class="p-2" />
-                  </template>
-                </UPopover>
-
-                <template #error="{ error }">
-                  {{ error }}
-                  <div v-if="showClosedDateBalanceWarning && closedDateSnapshotWarningCount > 0" class="mt-2 text-sm text-warning">
-                    This account still has a balance of {{ formatCurrencyMinor(accountQuery.data.latest_balance_minor, accountQuery.data.currency_code) }} and has {{ closedDateSnapshotWarningCount }} snapshot{{ closedDateSnapshotWarningCount === 1 ? '' : 's' }} after {{ formatShortDate(closedDateValue) }}.
-                  </div>
-                  <div v-else-if="showClosedDateBalanceWarning" class="mt-2 text-sm text-warning">
-                    This account still has a balance of {{ formatCurrencyMinor(accountQuery.data.latest_balance_minor, accountQuery.data.currency_code) }}.
-                  </div>
-                  <div v-else-if="closedDateSnapshotWarningCount > 0" class="mt-2 text-sm text-warning">
-                    This account has {{ closedDateSnapshotWarningCount }} snapshot{{ closedDateSnapshotWarningCount === 1 ? '' : 's' }} after {{ formatShortDate(closedDateValue) }}.
-                  </div>
-                </template>
-              </UFormField>
-            </div>
-
-            <UFormField name="include_in_dashboard">
-              <UCheckbox v-model="state.include_in_dashboard" label="Include in dashboard" />
+            <UFormField v-bind="settingsFormFieldProps" label="Currency" name="currency_code">
+              <USelectMenu
+                v-model="state.currency_code"
+                :items="supportedCurrencyCodes"
+                placeholder="Select currency"
+                :class="selectClass"
+                :ui="{ content: 'min-w-fit' }"
+              />
             </UFormField>
 
-            <UFormField id="account-details" name="identifiers" class="scroll-mt-6">
+            <UFormField v-bind="settingsFormFieldProps" label="Balance type" name="account_classification">
+              <USelect
+                v-model="state.account_classification"
+                :items="accountClassificationItems"
+                :class="selectClass"
+                :ui="{
+                  content: 'min-w-64',
+                  itemDescription: 'whitespace-normal'
+                }"
+              />
+            </UFormField>
+
+            <UFormField v-bind="settingsFormFieldProps" label="Opened date" name="opened_date" hint="Optional">
+              <UPopover v-model:open="openedDatePickerOpen">
+                <template #anchor>
+                  <UInputDate
+                    :key="dateInputKey"
+                    v-model="state.opened_date"
+                    :range="false"
+                    class="flex ms-auto w-fit max-w-full"
+                  >
+                    <template #trailing>
+                      <UButton
+                        color="neutral"
+                        variant="link"
+                        size="sm"
+                        icon="i-lucide-calendar"
+                        aria-label="Select a date"
+                        class="px-0"
+                        @click="openedDatePickerOpen = true"
+                      />
+                    </template>
+                  </UInputDate>
+                </template>
+
+                <template #content>
+                  <UCalendar v-model="state.opened_date" class="p-2" />
+                </template>
+              </UPopover>
+
+              <template v-if="openedDateSnapshotWarningCount > 0" #error="{ error }">
+                {{ error }}
+                <div class="mt-2 text-sm text-warning">
+                  This account has {{ openedDateSnapshotWarningCount }} snapshot{{ openedDateSnapshotWarningCount === 1 ? '' : 's' }} before {{ formatShortDate(openedDateValue) }}.
+                </div>
+              </template>
+            </UFormField>
+
+            <UFormField v-bind="settingsFormFieldProps" label="Closed date" name="closed_date" hint="Optional">
+              <UPopover v-model:open="closedDatePickerOpen">
+                <template #anchor>
+                  <UInputDate
+                    :key="dateInputKey"
+                    v-model="state.closed_date"
+                    :range="false"
+                    class="flex ms-auto w-fit max-w-full"
+                  >
+                    <template #trailing>
+                      <UButton
+                        color="neutral"
+                        variant="link"
+                        size="sm"
+                        icon="i-lucide-calendar"
+                        aria-label="Select a date"
+                        class="px-0"
+                        @click="closedDatePickerOpen = true"
+                      />
+                    </template>
+                  </UInputDate>
+                </template>
+
+                <template #content>
+                  <UCalendar v-model="state.closed_date" class="p-2" />
+                </template>
+              </UPopover>
+
+              <template v-if="showClosedDateBalanceWarning || closedDateSnapshotWarningCount > 0" #error="{ error }">
+                {{ error }}
+                <div v-if="showClosedDateBalanceWarning && closedDateSnapshotWarningCount > 0" class="mt-2 text-sm text-warning">
+                  This account still has a balance of {{ formatCurrencyMinor(accountQuery.data.latest_balance_minor, accountQuery.data.currency_code) }} and has {{ closedDateSnapshotWarningCount }} snapshot{{ closedDateSnapshotWarningCount === 1 ? '' : 's' }} after {{ formatShortDate(closedDateValue) }}.
+                </div>
+                <div v-else-if="showClosedDateBalanceWarning" class="mt-2 text-sm text-warning">
+                  This account still has a balance of {{ formatCurrencyMinor(accountQuery.data.latest_balance_minor, accountQuery.data.currency_code) }}.
+                </div>
+                <div v-else-if="closedDateSnapshotWarningCount > 0" class="mt-2 text-sm text-warning">
+                  This account has {{ closedDateSnapshotWarningCount }} snapshot{{ closedDateSnapshotWarningCount === 1 ? '' : 's' }} after {{ formatShortDate(closedDateValue) }}.
+                </div>
+              </template>
+            </UFormField>
+
+            <UFormField v-bind="settingsFormFieldProps" label="Include in dashboard" name="include_in_dashboard">
+              <div class="flex justify-end">
+                <USwitch v-model="state.include_in_dashboard" />
+              </div>
+            </UFormField>
+          </UPageCard>
+
+          <UPageCard id="account-details" title="Account details" class="scroll-mt-6">
+            <UFormField name="identifiers">
               <IdentifiersEditor
                 :key="accountQuery.data.id"
                 v-model="state.identifiers"
-                title="Account details"
                 :suggestions="ACCOUNT_IDENTIFIER_SUGGESTIONS"
                 placeholder="e.g. account number"
-                :expanded="!!state.identifiers?.length || route.hash === '#account-details'"
                 @remove="form?.clear(/^identifiers(\.|$)/)"
                 @reorder="form?.clear(/^identifiers(\.|$)/)"
               />
             </UFormField>
+          </UPageCard>
+        </UForm>
 
-            <div class="flex items-center justify-end gap-3">
-              <Transition name="save-status-fade">
-                <span v-if="didSave && !form?.dirty" class="text-sm text-success">
-                  Changes saved
-                </span>
-              </Transition>
-              <UButton
-                type="submit"
-                color="primary"
-                :disabled="form?.loading"
-              >
-                Save changes
-              </UButton>
-            </div>
-          </UForm>
-        </UPageCard>
-
-        <UPageCard
-          title="Actions"
-        >
+        <UPageCard title="Actions">
           <div class="flex flex-wrap gap-2">
             <UButton
               color="error"
@@ -268,7 +260,7 @@
           analytics-category="account_settings"
           @deleted="accountDeleted = true"
         />
-      </template>
+      </UTheme>
     </UPageBody>
   </UContainer>
 </template>
@@ -282,13 +274,14 @@ import { useQuery } from "@tanstack/vue-query";
 import { UForm } from "#components";
 import { supportedCurrencyCodes } from "~/utils/currencies";
 
-const endPopupContent = useAppPopupContent({ align: "end" });
+const selectClass = "flex ms-auto w-fit min-w-25 max-w-full";
 
 const dateInputKey = ref(0);
 const openedDatePickerOpen = ref(false);
 const closedDatePickerOpen = ref(false);
 
 const route = useRoute("accounts-id-settings");
+const formId = useId();
 const api = useApi();
 const accountBreadcrumbContext = useState<AccountBreadcrumbContext | null>("accountBreadcrumbContext", () => null);
 const { updateAccount, pendingLabelWrites } = useAccountMutations();
@@ -296,7 +289,6 @@ const { formatCurrencyMinor, formatShortDate } = useLocaleFormatters();
 const { hasErrorDetailsSurvey, getErrorDetailsSurveyAction } = useErrorDetailsSurvey();
 const { captureAnalyticsEvent } = useAnalytics();
 const form = useTemplateRef<ComponentExposed<typeof UForm<typeof accountFormSchema>>>("form");
-const setBackendValidationErrors = useBackendValidationErrors(form);
 
 const accountId = useRouteParamInt(route, "id");
 
@@ -329,8 +321,6 @@ const institutionsQuery = proxyRefs(useQuery({
   queryFn: api.institutionsList
 }));
 
-const submitError = ref<string | null>(null);
-const didSave = ref(false);
 const institutionMenuOpen = ref(false);
 const hasHydrated = ref(false);
 const deleteOpen = ref(false);
@@ -349,6 +339,7 @@ const {
 } = useAccountUpsertForm({
   institutions: computed(() => institutionsQuery.data)
 });
+const { saveResult, onValidationError, onSaveError } = useSettingsFormFeedback(form, state);
 
 watchEffect(() => {
   if (hasHydrated.value || pendingLabelWrites.value || !accountQuery.isSuccess || accountQuery.isFetching) return;
@@ -359,7 +350,7 @@ watchEffect(() => {
 
 watch(accountId, () => {
   hasHydrated.value = false;
-  didSave.value = false;
+  saveResult.value = null;
   accountDeleted.value = false;
 });
 
@@ -434,8 +425,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
 async function onSubmit(event: FormSubmitEvent<AccountFormValues>) {
   if (accountId.value == null) return;
 
-  submitError.value = null;
-  didSave.value = false;
+  saveResult.value = null;
   const payload: AccountUpsertInput = event.data;
   const startedAt = performance.now();
   const analyticsProperties = {
@@ -460,7 +450,7 @@ async function onSubmit(event: FormSubmitEvent<AccountFormValues>) {
       // UInputDate keeps incomplete date segments internally even when the model is empty.
       dateInputKey.value++;
     }
-    didSave.value = true;
+    saveResult.value = { status: "saved" };
   } catch (error) {
     captureAnalyticsEvent("account_settings:account_update_fail", {
       ...analyticsProperties,
@@ -469,9 +459,7 @@ async function onSubmit(event: FormSubmitEvent<AccountFormValues>) {
       operationStartedAt: startedAt
     });
 
-    if (!setBackendValidationErrors(error)) {
-      submitError.value = error instanceof Error ? error.message : "Failed to update account";
-    }
+    onSaveError(error, "Failed to update account");
     throw error;
   }
 }

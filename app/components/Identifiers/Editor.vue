@@ -1,6 +1,7 @@
 <template>
   <UCollapsible v-model:open="open" :unmount-on-hide="false" class="space-y-3">
     <UButton
+      v-if="title != null"
       :label="title"
       color="neutral"
       variant="ghost"
@@ -106,12 +107,12 @@ import type { IdentifierInput } from "~/generated/bindings";
 import { formErrorsInjectionKey, useFormField } from "@nuxt/ui/composables/useFormField";
 import { useSortable } from "@vueuse/integrations/useSortable";
 
-const props = defineProps<{ title: string, suggestions: string[], placeholder: string, expanded?: boolean }>();
+const props = defineProps<{ title?: string, suggestions: string[], placeholder: string }>();
 const emit = defineEmits<{ remove: [], reorder: [] }>();
 const model = defineModel<IdentifierInput[]>({ default: () => [] });
 const { disabled, emitFormInput, emitFormChange } = useFormField({});
 const errors = inject(formErrorsInjectionKey, ref([]));
-const open = ref(props.expanded || model.value.length > 0);
+const open = ref(props.title == null || model.value.length > 0);
 const rowKeys = ref<number[]>([]);
 const filteringIdentifierKey = ref<number | null>(null);
 // Position-based input IDs keep Nuxt UI's registered error targets valid after moves.
@@ -159,9 +160,6 @@ watch(reducedMotion, (value) => option("animation", value === "reduce" ? 0 : 180
 watch(() => model.value.length, (length) => {
   rowKeys.value = Array.from({ length }, (_, index) => rowKeys.value[index] ?? nextRowKey++);
 }, { immediate: true });
-watch(() => props.expanded, (expanded) => {
-  if (expanded) open.value = true;
-});
 watch(errors, (issues) => {
   if (issues.some((issue) => issue.name === "identifiers" || issue.name?.startsWith("identifiers."))) {
     open.value = true;

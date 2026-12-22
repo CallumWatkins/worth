@@ -53,6 +53,7 @@ Worth is a balance tracking desktop app built with **Tauri 2 (Rust)** + **Nuxt 4
 #### Pull request bodies
 
 - Keep the body very short and easy to understand. Prefer imperative bullet points describing features, fixes, or changes in behaviour.
+- Describe the net changes relative to the target branch. Omit fixes for issues introduced and resolved within the same PR.
 - Omit descriptions of unchanged behaviour.
 - Include implementation details only when they affect how another system behaves or when the main change is a refactor.
 - Omit boilerplate, redundant headings, restatements of the title, checklists, and local test summaries.

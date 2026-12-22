@@ -4,78 +4,59 @@
       <UBreadcrumb :items="breadcrumbItems" />
     </div>
 
-    <UPageHeader
+    <SettingsFormHeader
       v-if="institutionQuery.isSuccess"
       title="Institution settings"
       :description="institutionQuery.data.name"
-      :ui="{
-        root: 'pb-0 border-none',
-        description: 'mt-1'
-      }"
+      :form-id="formId"
+      :result="saveResult"
+      :disabled="!hasHydrated || form?.loading"
     />
 
-    <UPageBody class="space-y-6">
-      <template v-if="institutionQuery.isSuccess">
-        <UPageCard title="General" description="Update institution details">
-          <UForm
-            ref="form"
-            :schema="institutionFormSchema"
-            :state="state"
-            :validate-on="['blur']"
-            :validate-on-input-delay="0"
-            class="space-y-4"
-            @submit="onSubmit"
-            @submit.capture="discardEmptyIdentifiers"
-          >
+    <UPageBody class="space-y-6 max-w-3xl">
+      <UTheme v-if="institutionQuery.isSuccess && hasHydrated" :props="settingsFormPopupDefaults">
+        <UForm
+          :id="formId"
+          ref="form"
+          :schema="institutionFormSchema"
+          :state="state"
+          :validate-on="['blur']"
+          :validate-on-input-delay="0"
+          class="space-y-6"
+          @submit="onSubmit"
+          @submit.capture="discardEmptyIdentifiers"
+          @error="onValidationError"
+        >
+          <UPageCard title="General">
             <UAlert
-              v-if="submitError"
+              v-if="saveResult?.status === 'failed'"
               color="error"
               variant="subtle"
               orientation="horizontal"
-              :title="submitError"
+              :title="saveResult.message"
               :actions="hasErrorDetailsSurvey ? [getErrorDetailsSurveyAction()] : []"
             />
 
-            <UFormField label="Institution name" name="name">
-              <UInput
-                v-model="state.name"
-                class="w-full"
-              />
+            <UFormField v-bind="settingsFormFieldProps" label="Institution name" name="name">
+              <UInput v-model="state.name" v-bind="settingsNameInputProps" />
             </UFormField>
+          </UPageCard>
 
-            <UFormField id="institution-details" name="identifiers" class="scroll-mt-6">
+          <UPageCard id="institution-details" title="Institution details" class="scroll-mt-6">
+            <UFormField name="identifiers">
               <IdentifiersEditor
                 :key="institutionQuery.data.id"
                 v-model="state.identifiers"
-                title="Institution details"
                 :suggestions="INSTITUTION_IDENTIFIER_SUGGESTIONS"
                 placeholder="e.g. customer number"
-                :expanded="!!state.identifiers?.length || route.hash === '#institution-details'"
                 @remove="form?.clear(/^identifiers(\.|$)/)"
                 @reorder="form?.clear(/^identifiers(\.|$)/)"
               />
             </UFormField>
+          </UPageCard>
+        </UForm>
 
-            <div class="flex items-center justify-end gap-3">
-              <Transition name="save-status-fade">
-                <span v-if="didSave && !form?.dirty" class="text-sm text-success">
-                  Changes saved
-                </span>
-              </Transition>
-              <UButton
-                type="submit"
-                color="primary"
-                :disabled="form?.loading"
-              >
-                Save changes
-              </UButton>
-            </div>
-          </UForm>
-        </UPageCard>
-
-        <UPageCard
-          title="Actions"
-        >
+        <UPageCard title="Actions">
           <div class="flex flex-wrap gap-2">
             <UButton
               color="error"
@@ -96,7 +77,7 @@
           analytics-category="institution_settings"
           @deleted="institutionDeleted = true"
         />
-      </template>
+      </UTheme>
     </UPageBody>
   </UContainer>
 </template>
@@ -108,12 +89,12 @@ import { useQuery } from "@tanstack/vue-query";
 import { UForm } from "#components";
 
 const route = useRoute("institutions-id-settings");
+const formId = useId();
 const api = useApi();
 const { updateInstitution } = useInstitutionMutations();
 const { hasErrorDetailsSurvey, getErrorDetailsSurveyAction } = useErrorDetailsSurvey();
 const { captureAnalyticsEvent } = useAnalytics();
 const form = useTemplateRef<ComponentExposed<typeof UForm<typeof institutionFormSchema>>>("form");
-const setBackendValidationErrors = useBackendValidationErrors(form);
 
 const institutionId = useRouteParamInt(route, "id");
 
@@ -133,16 +114,15 @@ useResourcePageError({
   fallbackErrorMessage: "Could not load institution"
 });
 
-const submitError = ref<string | null>(null);
-const didSave = ref(false);
 const hasHydrated = ref(false);
 const deleteOpen = ref(false);
 const institutionDeleted = ref(false);
 const { state, hydrateFromInstitution, discardEmptyIdentifiers } = useInstitutionUpsertForm();
+const { saveResult, onValidationError, onSaveError } = useSettingsFormFeedback(form, state);
 
 watch(institutionId, () => {
   hasHydrated.value = false;
-  didSave.value = false;
+  saveResult.value = null;
   institutionDeleted.value = false;
 });
 
@@ -173,8 +153,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
 async function onSubmit(event: FormSubmitEvent<InstitutionFormValues>) {
   if (institutionId.value == null) return;
 
-  submitError.value = null;
-  didSave.value = false;
+  saveResult.value = null;
   const startedAt = performance.now();
 
   try {
@@ -191,15 +170,13 @@ async function onSubmit(event: FormSubmitEvent<InstitutionFormValues>) {
     if (institutionQuery.isSuccess) {
       hydrateFromInstitution(institutionQuery.data);
     }
-    didSave.value = true;
+    saveResult.value = { status: "saved" };
   } catch (error) {
     captureAnalyticsEvent("institution_settings:institution_update_fail", getAnalyticsErrorProperties(error), {
       operationStartedAt: startedAt
     });
 
-    if (!setBackendValidationErrors(error)) {
-      submitError.value = error instanceof Error ? error.message : "Failed to update institution";
-    }
+    onSaveError(error, "Failed to update institution");
     throw error;
   }
 }
