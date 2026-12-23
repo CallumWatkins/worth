@@ -56,7 +56,8 @@ export function useSnapshotsAddForm(params: UseSnapshotsAddFormParams) {
 
   let nextRowKey = 0;
 
-  const today = ref(getTodayCalendarDateIsoString());
+  const today = useToday();
+  const initialDate = ref("");
 
   const snapshotsAsc = computed(() => {
     return [...baselineSnapshots.value].sort((left, right) => left.date.localeCompare(right.date));
@@ -175,26 +176,24 @@ export function useSnapshotsAddForm(params: UseSnapshotsAddFormParams) {
     const row = rows.value[0];
     return rows.value.length === 1
       && row != null
-      && row.date === nextStartDate()
+      && row.date === initialDate.value
       && effectiveAmount(row) == null;
   });
 
   watch(params.open, (isOpen) => {
     if (!isOpen) return;
 
-    today.value = getTodayCalendarDateIsoString();
     baselineSnapshots.value = params.snapshots.value.map((snapshot) => ({ ...snapshot }));
     submitError.value = null;
     overwriteExistingConfirmed.value = false;
     overwriteConfirmationTouched.value = false;
-    rows.value = [createRow(nextStartDate())];
+    resetRows();
   });
 
   async function onSubmit() {
     if (params.accountId.value == null) return;
     const startedAt = performance.now();
 
-    today.value = getTodayCalendarDateIsoString();
     for (const row of rows.value.slice(0, activeRowCount.value)) {
       row.amountTouched = true;
     }
@@ -254,9 +253,14 @@ export function useSnapshotsAddForm(params: UseSnapshotsAddFormParams) {
     row.date = getCalendarDateIsoStringFromInputValue(value);
   }
 
+  function resetRows() {
+    initialDate.value = nextStartDate();
+    rows.value = [createRow(initialDate.value)];
+  }
+
   function removeRow(index: number) {
     if (rows.value.length === 1) {
-      rows.value = [createRow(nextStartDate())];
+      resetRows();
       return;
     }
 

@@ -197,6 +197,7 @@ const sorting = defineModel<SortingState>("sorting", { required: true });
 const expanded = defineModel<ExpandedState>("expanded", { required: true });
 
 const settings = useSettings();
+const today = useToday();
 const isLargeScreen = useBreakpoints(breakpointsTailwind).greaterOrEqual("lg");
 const colorMode = useColorMode();
 
@@ -216,7 +217,8 @@ const hiddenCount = computed(() => (props.totalCount ?? props.accounts.length) -
 
 const tableAccounts = computed<Account[]>(() => {
   if (resolvedGroupBy.value === "status") {
-    return [...props.accounts].sort((a, b) => Number(a.closed_date != null) - Number(b.closed_date != null));
+    const date = today.value;
+    return [...props.accounts].sort((a, b) => Number(isAccountClosed(a.closed_date, date)) - Number(isAccountClosed(b.closed_date, date)));
   }
   if (resolvedGroupBy.value !== "label") return props.accounts;
   return props.accounts.flatMap<Account>((account) => (
@@ -469,7 +471,7 @@ const columns = computed<TableColumn<Account>[]>(() => {
   out.push(
     {
       id: "status_group",
-      accessorFn: (row) => row.closed_date == null ? "Open" : "Closed",
+      accessorFn: (row) => isAccountClosed(row.closed_date, today.value) ? "Closed" : "Open",
       enableSorting: false
     },
     {

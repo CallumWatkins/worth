@@ -38,5 +38,13 @@ export default defineNuxtPlugin({
     });
 
     nuxtApp.vueApp.use(VueQueryPlugin, { queryClient });
+
+    watch(useToday(), async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.prefixes.root() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.accounts.prefixes.root() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.institutions.prefixes.root() })
+      ]);
+    });
   }
 });

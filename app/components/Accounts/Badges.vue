@@ -61,8 +61,9 @@ const startPopupContent = useAppPopupContent({ align: "start" });
 
 const ULink = resolveComponent("ULink");
 const { formatShortDate } = useLocaleFormatters();
+const today = useToday();
 const badges = computed(() => [
-  ...(props.closedDate != null ? [{ key: "closed", id: null, name: "Closed", closed: true, description: `Closed on ${formatShortDate(props.closedDate)}` }] : []),
+  ...(isAccountClosed(props.closedDate, today.value) ? [{ key: "closed", id: null, name: "Closed", closed: true, description: `Closed on ${formatShortDate(props.closedDate)}` }] : []),
   ...props.labels.toSorted((a, b) => a.name.localeCompare(b.name))
     .map((label) => ({ key: `label-${label.id}`, id: label.id, name: label.name, closed: false, description: label.description }))
 ]);

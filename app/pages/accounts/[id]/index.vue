@@ -15,7 +15,7 @@
         <div class="flex items-center gap-2 min-w-0">
           <span class="text-balance">{{ accountQuery.data.name }}</span>
           <UBadge
-            v-if="accountQuery.data.closed_date != null"
+            v-if="isClosed"
             variant="subtle"
             color="warning"
             class="translate-y-px"
@@ -110,7 +110,7 @@
                 <span class="font-bold text-xl whitespace-nowrap">{{ formatShortDate(accountQuery.data.opened_date) }}</span>
               </div>
               <div v-if="accountQuery.data.closed_date != null" class="flex items-baseline justify-between gap-2">
-                <span class="text-xs uppercase tracking-wide text-muted">Closed</span>
+                <span class="text-xs uppercase tracking-wide text-muted">{{ isClosed ? "Closed" : "Closes" }}</span>
                 <span class="font-bold text-xl whitespace-nowrap">{{ formatShortDate(accountQuery.data.closed_date) }}</span>
               </div>
             </template>
@@ -497,6 +497,8 @@ const accountQuery = proxyRefs(useQuery({
   queryFn: async () => api.accountsGet(accountId.value!)
 }));
 
+const today = useToday();
+const isClosed = computed(() => isAccountClosed(accountQuery.data?.closed_date, today.value));
 const accountCurrencyCode = computed(() => accountQuery.data?.currency_code ?? "GBP");
 const addSnapshotsOpen = ref(false);
 const importSnapshotsOpen = ref(false);
@@ -861,8 +863,7 @@ const derivedDailyPoints = computed<BalancePointDto[]>(() => {
 
   if (minDate == null) return [];
 
-  const today = getTodayCalendarDateIsoString();
-  let endDate = today;
+  let endDate = today.value;
   if (maxDate != null && maxDate > endDate) endDate = maxDate;
 
   const startMs = getUtcMillisecondsFromCalendarDateIsoString(minDate);

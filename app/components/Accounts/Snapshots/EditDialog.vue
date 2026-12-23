@@ -189,7 +189,7 @@ const state = reactive({
   overwriteExisting: false
 });
 
-const today = ref(getTodayCalendarDateIsoString());
+const today = useToday();
 
 const currentSnapshot = computed(() => {
   if (props.snapshotId == null) return null;
@@ -260,7 +260,6 @@ useNavigationLayer({
 
 watch(open, (isOpen) => {
   if (!isOpen) return;
-  today.value = getTodayCalendarDateIsoString();
   baselineSnapshots.value = props.snapshots.map((snapshot) => ({ ...snapshot }));
   hydrateFromSnapshot();
 });
@@ -273,7 +272,6 @@ watch(() => props.snapshotId, () => {
 
 async function onSubmit() {
   const startedAt = performance.now();
-  today.value = getTodayCalendarDateIsoString();
   amountTouched.value = true;
 
   const analyticsProperties = {
