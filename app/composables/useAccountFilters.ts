@@ -13,6 +13,7 @@ export interface AccountFilters {
 
 export function useAccountFilters(accounts: MaybeRefOrGetter<AccountDto[]>, filters: Ref<AccountFilters>) {
   const api = useApi();
+  const today = useToday();
   const labelsQuery = useQuery({ queryKey: queryKeys.labels.list(), queryFn: api.labelsList });
   const labelItems = computed<{ label: string, value: number | "none" }[][]>(() => [
     (labelsQuery.data.value ?? [])
@@ -58,7 +59,7 @@ export function useAccountFilters(accounts: MaybeRefOrGetter<AccountDto[]>, filt
         || account.labels.some((label) => filters.value.labels.includes(label.id))
         || (filters.value.labels.includes("none") && account.labels.length === 0))
       && (filters.value.types.length === 0 || filters.value.types.includes(account.account_type.name))
-      && (filters.value.statuses.length === 0 || filters.value.statuses.includes(account.closed_date == null ? "open" : "closed"))
+      && (filters.value.statuses.length === 0 || filters.value.statuses.includes(isAccountClosed(account.closed_date, today.value) ? "closed" : "open"))
       && (filters.value.balances.length === 0 || filters.value.balances.includes(account.latest_balance_minor === 0 ? "empty" : "active"))
       && matchesBalanceRange(balance, filters.value.balanceRange)
     );
