@@ -48,6 +48,7 @@
                 <UInputMenu
                   :id="`${id}-${index}-label`"
                   :model-value="identifier.label"
+                  :open="openIdentifierKey === key"
                   :items="identifier.label.trim() && !suggestions.includes(identifier.label) ? [identifier.label, ...suggestions] : suggestions"
                   :ignore-filter="filteringIdentifierKey !== key"
                   mode="autocomplete"
@@ -58,7 +59,8 @@
                   :spellcheck="false"
                   class="w-full"
                   @input="filteringIdentifierKey = key"
-                  @update:open="!$event && (filteringIdentifierKey = null)"
+                  @blur="openIdentifierKey = null; filteringIdentifierKey = null"
+                  @update:open="openIdentifierKey = $event ? key : null"
                   @update:model-value="update(index, 'label', $event)"
                 >
                   <template #item-trailing="{ item, ui }">
@@ -114,6 +116,7 @@ const { disabled, emitFormInput, emitFormChange } = useFormField({});
 const errors = inject(formErrorsInjectionKey, ref([]));
 const open = ref(props.title == null || model.value.length > 0);
 const rowKeys = ref<number[]>([]);
+const openIdentifierKey = ref<number | null>(null);
 const filteringIdentifierKey = ref<number | null>(null);
 // Position-based input IDs keep Nuxt UI's registered error targets valid after moves.
 const id = useId();
