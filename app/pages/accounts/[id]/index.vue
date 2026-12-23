@@ -863,8 +863,7 @@ const derivedDailyPoints = computed<BalancePointDto[]>(() => {
 
   if (minDate == null) return [];
 
-  const today = getTodayCalendarDateIsoString();
-  let endDate = today;
+  let endDate = today.value;
   if (maxDate != null && maxDate > endDate) endDate = maxDate;
 
   const startMs = getUtcMillisecondsFromCalendarDateIsoString(minDate);
