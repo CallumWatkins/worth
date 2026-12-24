@@ -10,7 +10,7 @@ The aggregate job depends on these checks:
 
 | Job | Purpose |
 | --- | --- |
-| `changes` | Detect whether releases worker files changed. |
+| `changes` | Detect changes to the releases worker and desktop test setup. |
 | `migrations` | Reject changes to migrations frozen by a stable release tag. |
 | `ts-test` | Run frontend and tooling tests, including the migration checker. |
 | `ts-lint` | Run strict TypeScript/Vue ESLint. |
@@ -19,7 +19,8 @@ The aggregate job depends on these checks:
 | `rust-check` | Run locked Rust app `cargo check`. |
 | `rust-clippy` | Run locked Rust app Clippy with warnings denied. |
 | `rust-test` | Run locked Rust app tests on Linux and Windows, including native window tests on Windows. |
-| `versions` | Check source version sync. |
+| `versions` | Check source version sync and compare the app version with the PR base. |
+| `desktop-required` | Run the desktop journeys on all three platforms when the app version changes. |
 | `contracts` | Regenerate committed contracts and fail on drift. |
 | `licenses` | Run release-target license policy checks. |
 | `releases-worker-*` | Run releases worker Cargo checks and compiled-route tests when releases worker paths changed. |
@@ -31,13 +32,20 @@ bun install --frozen-lockfile
 bun run check:ci
 ```
 
-The local `check:ci` script covers the app and release gates on the current platform. See [Testing](testing.md) for individual suites. CI checks the releases worker when the worker, its workflows, or shared dependency and toolchain files change.
+The local `check:ci` script covers the app and release checks on the current platform. Run desktop tests separately with `bun run test:e2e`. See [Testing](testing.md) for individual suites. CI checks the releases worker when the worker, its workflows, or shared dependency and toolchain files change.
 
 ## Desktop tests
 
-[Desktop tests](../.github/workflows/desktop-tests.yml) run separately on pull requests and on manual dispatch. Each job builds the instrumented app and drives the same journeys on Windows, Linux with a virtual display, or macOS. When available, synthetic WebView screenshots from failed journeys are kept for seven days.
+The [desktop workflow](../.github/workflows/desktop-tests.yml) builds the instrumented app and drives the same journeys on Windows, Linux with a virtual display, and macOS.
 
-These checks report failures independently of `ci-required` while the desktop suite establishes a reliability record. Run `bun run test:e2e` to reproduce locally.
+| Trigger | Effect on `ci-required` |
+| --- | --- |
+| The `version` in `package.json` differs from the PR base | All three platforms must pass, regardless of labels. |
+| The PR changes `tests/e2e/` or a file in the [desktop path filter](../.github/workflows/ci.yml) | Run for feedback. |
+| Someone adds the `e2e-tests` label | Run immediately and on subsequent commits while the label remains. |
+| Someone starts **Desktop tests** manually in GitHub Actions | Run for feedback on the selected ref. |
+
+Other PRs skip the desktop suite. Only the version change makes `ci-required` wait for the results. For failed journeys, GitHub retains any WebView screenshots for seven days.
 
 ## Released migrations
 

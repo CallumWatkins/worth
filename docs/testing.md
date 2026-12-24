@@ -28,7 +28,7 @@ bun run test:rust dashboard
 
 `bun run test:all` also runs the [releases worker](../workers/releases/README.md#tests) and opens the instrumented desktop app. The worker needs `rustup target add wasm32-unknown-unknown`. Its local Wrangler build can download build tools.
 
-`bun run check:ci` adds linting, typechecking, and release checks to the app tests. `bun run check:all` only checks types and compilation. [PR checks](ci.md) exercise both Linux and Windows. Native window tests only run on Windows.
+`bun run check:ci` adds linting, typechecking, and release checks to the app tests. `bun run check:all` only checks types and compilation. [PR checks](ci.md) run app tests on Linux and Windows. Native window tests only run on Windows. [Desktop journeys](#desktop) run separately on selected PRs.
 
 ## What makes a good test
 
@@ -71,6 +71,8 @@ For command logic, pass the pool and any date the result depends on into the fun
 Schema tests in `src-tauri/tests/` start with `common::in_memory_pool().await` and choose their own migrations. The release upgrade test requires a local stable tag and fails with a recovery step if none is available.
 
 ### Desktop
+
+Add the `e2e-tests` label to run desktop tests immediately and on subsequent commits while the label remains. Changes to the desktop tests or their configuration trigger a run automatically. Only an app version change requires all three platforms to pass. See [desktop CI](ci.md#desktop-tests) for the path filter and manual runs.
 
 Reserve desktop tests for risks that cross layers, such as a saved balance surviving a restart. Use the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) and a graphical session. On headless Ubuntu, install `xvfb` and `dbus-daemon`, then use `xvfb-run -a dbus-run-session -- bun run test:e2e`.
 

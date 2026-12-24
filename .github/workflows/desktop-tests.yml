@@ -2,18 +2,22 @@ name: Desktop tests
 
 on:
   pull_request:
+    types: [labeled]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: desktop-tests-${{ github.event.pull_request.number || github.ref }}
+  # Adding a label must never cancel the run that CI is waiting for.
+  group: desktop-tests-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
   desktop:
     name: Desktop journeys (${{ matrix.os }})
+    if: github.event.action != 'labeled' || github.event.label.name == 'e2e-tests'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
