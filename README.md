@@ -66,6 +66,9 @@ $ bun install
 # start the project
 $ bun run tauri:dev
 
+# test the app
+$ bun run test
+
 # lint
 $ bun run lint:ts
 $ bun run lint:ts:fix
@@ -121,6 +124,8 @@ $ bun run bump
 See `docs/releases.md` for the signed tag release process.
 
 ### Maintainer documentation
+See [Testing](docs/testing.md) for individual suites and where to add tests.
+
 See [`docs/README.md`](docs/README.md) for architecture, repository, and release documentation.
 
 ## License

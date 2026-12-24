@@ -98,6 +98,9 @@ bun run tauri:build
 # typecheck
 bun run check:<ts|rust|all>
 
+# run app tests
+bun run test
+
 # lint and format
 bun run lint:<ts|rust|all>[:fix]
 
@@ -110,6 +113,7 @@ bun run contracts:gen
 
 - **Prereqs**: install the OS toolchain per [Tauri prerequisites](https://tauri.app/start/prerequisites).
 - **Node version**: `.nvmrc` (currently 24); Bun is the supported package manager (`package.json` preinstall guard).
+- **Tests**: read [Testing](docs/testing.md) before adding or changing tests. Include focused coverage for changed behaviour.
 
 Problems running `cargo` commands ("rustup could not choose a version of cargo to run, because one wasn't specified explicitly, and no default is configured")? Try this:
 - Set `CARGO_HOME = %USERPROFILE%\.cargo`

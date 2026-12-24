@@ -4,20 +4,21 @@ Worth uses GitHub Actions for pull request checks and GitHub repository rulesets
 
 ## Required CI
 
-Pull requests targeting `master` run `.github/workflows/ci.yml`. The only required status check in GitHub is the aggregate `ci-required` job from GitHub Actions.
+All pull requests run `.github/workflows/ci.yml`, including drafts and PRs targeting another branch in a stack. The only required status check on `master` is the aggregate `ci-required` job from GitHub Actions.
 
 The aggregate job depends on these checks:
 
 | Job | Purpose |
 | --- | --- |
 | `changes` | Detect whether releases worker files changed. |
-| `migrations` | Reject changes to migrations frozen by a stable release tag and test the checker. |
+| `migrations` | Reject changes to migrations frozen by a stable release tag. |
+| `ts-test` | Run frontend and tooling tests, including the migration checker. |
 | `ts-lint` | Run strict TypeScript/Vue ESLint. |
 | `ts-typecheck` | Run Nuxt typecheck. |
 | `rust-fmt` | Check Rust app formatting. |
 | `rust-check` | Run locked Rust app `cargo check`. |
 | `rust-clippy` | Run locked Rust app Clippy with warnings denied. |
-| `rust-test` | Run locked Rust app tests. |
+| `rust-test` | Run locked Rust app tests on Linux and Windows, including native window tests on Windows. |
 | `versions` | Check source version sync. |
 | `contracts` | Regenerate committed contracts and fail on drift. |
 | `licenses` | Run release-target license policy checks. |
@@ -30,7 +31,7 @@ bun install --frozen-lockfile
 bun run check:ci
 ```
 
-The local `check:ci` script covers the app and release gates. Releases worker checks are worker-local and are run by GitHub Actions when releases worker paths change.
+The local `check:ci` script covers the app and release gates on the current platform. See [Testing](testing.md) for individual suites. CI checks the releases worker when the worker, its workflows, or shared dependency and toolchain files change.
 
 ## Released migrations
 

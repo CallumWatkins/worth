@@ -2,8 +2,6 @@ name: CI
 
 on:
   pull_request:
-    branches:
-      - master
 
 permissions:
   contents: read
@@ -51,8 +49,35 @@ jobs:
       - name: Check released migrations
         run: node app/scripts/check-migrations.mjs
 
-      - name: Test migration checker
-        run: node --test app/scripts/check-migrations.test.mjs
+  ts-test:
+    name: Frontend and script tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run Node tests
+        run: bun run test:scripts
 
   ts-lint:
     name: TypeScript and Vue lint
@@ -185,17 +210,27 @@ jobs:
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --features dev-tools --locked -- -D warnings
 
   rust-test:
-    name: Rust app tests
-    runs-on: ubuntu-22.04
+    name: Rust app tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2025]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
       - name: Setup Rust
         run: rustup toolchain install
 
       - name: Install Linux dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
@@ -213,7 +248,7 @@ jobs:
             cargo-app-${{ runner.os }}-
 
       - name: Test Rust app
-        run: cargo test --manifest-path src-tauri/Cargo.toml --all-targets --features dev-tools --locked
+        run: bun run test:rust
 
   versions:
     name: Version sync
@@ -432,13 +467,10 @@ jobs:
             cargo-releases-worker-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'workers/releases/Cargo.lock', 'workers/releases/Cargo.toml') }}-
             cargo-releases-worker-${{ runner.os }}-
 
-      - name: Test releases worker Rust
-        run: cargo test --manifest-path workers/releases/Cargo.toml --locked
-
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
-      - name: Test compiled releases worker routes
+      - name: Test releases worker Rust and compiled routes
         run: bun run test:releases-worker
 
   ci-required:
@@ -447,6 +479,7 @@ jobs:
     needs:
       - changes
       - migrations
+      - ts-test
       - ts-lint
       - ts-typecheck
       - rust-fmt
@@ -466,6 +499,7 @@ jobs:
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
           MIGRATIONS_RESULT: ${{ needs.migrations.result }}
+          TS_TEST_RESULT: ${{ needs['ts-test'].result }}
           TS_LINT_RESULT: ${{ needs['ts-lint'].result }}
           TS_TYPECHECK_RESULT: ${{ needs['ts-typecheck'].result }}
           RUST_FMT_RESULT: ${{ needs['rust-fmt'].result }}
@@ -499,6 +533,7 @@ jobs:
 
           check_success "changes" "$CHANGES_RESULT"
           check_success "migrations" "$MIGRATIONS_RESULT"
+          check_success "ts-test" "$TS_TEST_RESULT"
           check_success "ts-lint" "$TS_LINT_RESULT"
           check_success "ts-typecheck" "$TS_TYPECHECK_RESULT"
           check_success "rust-fmt" "$RUST_FMT_RESULT"
