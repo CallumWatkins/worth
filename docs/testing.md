@@ -19,6 +19,18 @@ Pass part of a test name to Cargo for a focused run, for example `bun run test:r
 
 `bun run check:ci` adds linting, typechecking, and release checks to the app tests. `bun run check:all` only checks types and compilation. [PR checks](ci.md) exercise both Linux and Windows. Native window tests only run on Windows.
 
+## What makes a good test
+
+1. Tests should assert something meaningful. Be able to describe a plausible bug that each test would catch. Avoid assertions that would pass even if the behaviour were broken.
+2. Tests should verify observable behaviour. Avoid coupling tests to implementation details. Refactoring code without changing its behaviour should leave tests passing.
+3. Expected results should be derived independently. Use requirements, known examples or established invariants. Never reproduce the implementation's logic to calculate the expected result or assume the current output is correct.
+4. Every test should add value. Review existing tests before adding new ones. Prioritise meaningful scenarios, boundary conditions and failure cases. Avoid redundant tests written solely to increase coverage.
+5. Tests should be appropriately scoped. Choose the simplest test that can reliably detect the intended failure. Avoid mocking the behaviour or interactions that the test is supposed to verify.
+6. Tests should be focused and easy to understand. Each test should cover one logical scenario, have a descriptive name and make its setup, action and expected outcome obvious. Failures should clearly explain what went wrong.
+7. Tests should be independent and repeatable. Avoid dependencies on execution order, shared mutable state, uncontrolled randomness or arbitrary delays. Clean up any state you create.
+8. Verify that tests can actually fail. Run the tests you write. For regression tests, confirm wherever possible that they fail for the expected reason before the fix and pass afterwards.
+9. Never compromise a test to make it pass. Investigate failures before changing expectations. Do not weaken assertions, skip tests or blindly update snapshots to accommodate incorrect behaviour.
+
 ## Adding a test
 
 Choose the smallest suite that can reproduce the failure. Read the [domain rules](architecture/domain-model.md) and nearby tests first. Name the behaviour, give it a small concrete example, and derive the expected result independently. For a regression, reproduce the failure before making the fix.
