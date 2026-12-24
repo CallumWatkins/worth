@@ -3,7 +3,7 @@ import { mountSuspended } from "@nuxt/test-utils/runtime";
 import { DOMWrapper, flushPromises } from "@vue/test-utils";
 import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import { nextTick } from "vue";
-import { UInputDate } from "#components";
+import { UInputDate, UInputNumber } from "#components";
 import EditDialog from "~/components/Accounts/Snapshots/EditDialog.vue";
 import { commands } from "~/generated/bindings";
 
@@ -71,4 +71,31 @@ test("requires fresh confirmation when the new date would overwrite a different 
 
   expect(update).not.toHaveBeenCalled();
   expect(dialog.text()).toContain("Confirm overwrite to continue");
+});
+
+test("returning to a previously confirmed date requires fresh confirmation", async () => {
+  const { dialog, selectDate } = await openEditor();
+  await selectDate("2025-05-02");
+  await dialog.get("[role=checkbox]").trigger("click");
+  expect(dialog.get("[role=checkbox]").attributes("aria-checked")).toBe("true");
+
+  await selectDate("2025-05-04");
+  await selectDate("2025-05-02");
+  expect(dialog.get("[role=checkbox]").attributes("aria-checked")).toBe("false");
+});
+
+test("changing only the balance preserves overwrite confirmation", async () => {
+  const { wrapper, dialog, update, save, selectDate } = await openEditor();
+  await selectDate("2025-05-02");
+  await dialog.get("[role=checkbox]").trigger("click");
+  wrapper.getComponent(UInputNumber).vm.$emit("update:modelValue", 4.5);
+  await nextTick();
+  await save.trigger("click");
+  await flushPromises();
+
+  expect(update).toHaveBeenCalledExactlyOnceWith(42, 1, {
+    date: "2025-05-02",
+    balance_minor: 450,
+    overwrite_existing: true
+  });
 });
