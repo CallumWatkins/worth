@@ -1,19 +1,4 @@
 use super::*;
-use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
-
-async fn test_pool() -> SqlitePool {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect_with(
-            SqliteConnectOptions::new()
-                .filename(":memory:")
-                .foreign_keys(true),
-        )
-        .await
-        .unwrap();
-    sqlx::migrate!("./db/migrations").run(&pool).await.unwrap();
-    pool
-}
 
 fn label_input(name: &str) -> LabelUpsertInput {
     LabelUpsertInput {
@@ -54,15 +39,6 @@ fn new_institution() -> InstitutionRef {
             name: "Test Bank".to_owned(),
         },
     }
-}
-
-fn assert_issue<T>(result: Result<T, ApiError>, field: &str, message: &str) {
-    let Err(ApiError::Validation(issues)) = result else {
-        panic!("expected validation error");
-    };
-    assert_eq!(issues.len(), 1);
-    assert_eq!(issues[0].field, field);
-    assert_eq!(issues[0].message, message);
 }
 
 #[tokio::test]
@@ -138,7 +114,7 @@ async fn label_description_limit_counts_unicode_characters_after_trimming() {
     input.description = Some(format!(" {} ", "💷".repeat(250)));
     let id = save_label(&pool, &input, None).await.unwrap();
     input.description = Some("💷".repeat(251));
-    assert_issue(
+    assert_validation_error(
         save_label(&pool, &input, Some(id)).await,
         "description",
         "Label description must be 250 characters or fewer",
@@ -158,7 +134,7 @@ async fn label_management_normalizes_names_and_rejects_duplicate_renames() {
     let labels = db::labels_list(&pool).await.unwrap();
     assert_eq!(labels[0].name, "ISA");
     assert_eq!(labels[0].account_count, 0);
-    assert_issue(
+    assert_validation_error(
         save_label(&pool, &label_input("isa"), None).await,
         "name",
         "A label with this name already exists",
@@ -172,7 +148,7 @@ async fn label_management_normalizes_names_and_rejects_duplicate_renames() {
     let other = save_label(&pool, &label_input("House deposit"), None)
         .await
         .unwrap();
-    assert_issue(
+    assert_validation_error(
         save_label(&pool, &label_input(" ISA "), Some(other)).await,
         "name",
         "A label with this name already exists",
@@ -186,7 +162,7 @@ async fn label_management_normalizes_names_and_rejects_duplicate_renames() {
     save_label(&pool, &label_input("ÉPARGNE"), None)
         .await
         .unwrap();
-    assert_issue(
+    assert_validation_error(
         save_label(&pool, &label_input(" épargne "), None).await,
         "name",
         "A label with this name already exists",
@@ -206,17 +182,17 @@ async fn label_validation_counts_unicode_characters_after_trimming() {
     save_label(&pool, &label_input(&format!(" {} ", "💷".repeat(20))), None)
         .await
         .unwrap();
-    assert_issue(
+    assert_validation_error(
         save_label(&pool, &label_input(&"💷".repeat(21)), None).await,
         "name",
         "Label name must be 20 characters or fewer",
     );
-    assert_issue(
+    assert_validation_error(
         save_label(&pool, &label_input(" \t\u{2003} "), None).await,
         "name",
         "Enter a label name",
     );
-    assert_issue(
+    assert_validation_error(
         save_label(&pool, &label_input("Hidden\0suffix"), None).await,
         "name",
         "Enter a label name",
@@ -227,7 +203,7 @@ async fn label_validation_counts_unicode_characters_after_trimming() {
         new_institution(),
         vec![new_label(&"x".repeat(21))],
     );
-    assert_issue(
+    assert_validation_error(
         save_account(&pool, &invalid_name, None).await,
         "labels.0.input.name",
         "Label name must be 20 characters or fewer",
@@ -237,7 +213,7 @@ async fn label_validation_counts_unicode_characters_after_trimming() {
         new_institution(),
         vec![LabelRef::Existing { id: 0 }],
     );
-    assert_issue(
+    assert_validation_error(
         save_account(&pool, &invalid_id, None).await,
         "labels.0.id",
         "Select a label",
@@ -353,7 +329,7 @@ async fn failed_account_creation_rolls_back_new_institution_and_new_labels() {
         new_institution(),
         vec![new_label("Pending"), LabelRef::Existing { id: 999 }],
     );
-    assert_issue(
+    assert_validation_error(
         save_account(&pool, &input, None).await,
         "labels.1.id",
         "Label does not exist",
@@ -383,7 +359,7 @@ async fn failed_account_update_preserves_account_labels_and_search() {
         },
     };
     input.labels = vec![new_label("Pending"), LabelRef::Existing { id: 999 }];
-    assert_issue(
+    assert_validation_error(
         save_account(&pool, &input, Some(id)).await,
         "labels.1.id",
         "Label does not exist",
@@ -412,7 +388,7 @@ async fn failed_account_update_preserves_account_labels_and_search() {
     input.institution = InstitutionRef::Existing {
         id: account.institution.id,
     };
-    assert_issue(
+    assert_validation_error(
         save_account(&pool, &input, Some(id)).await,
         "labels.1.id",
         "Label does not exist",

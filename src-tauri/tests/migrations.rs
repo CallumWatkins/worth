@@ -1,16 +1,11 @@
-use sqlx::{migrate::Migrator, sqlite::SqlitePoolOptions};
+mod common;
+
+use common::in_memory_pool;
+use sqlx::migrate::Migrator;
 use std::{path::Path, process::Command};
 
 static MIGRATOR: Migrator = sqlx::migrate!("./db/migrations");
 const MIGRATIONS_PATH: &str = "src-tauri/db/migrations";
-
-async fn in_memory_pool() -> sqlx::SqlitePool {
-    SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect(":memory:")
-        .await
-        .expect("connect to in-memory SQLite database")
-}
 
 fn git_output(arguments: &[&str]) -> Vec<u8> {
     let output = Command::new("git")
@@ -33,7 +28,8 @@ fn stable_version(tag: &str) -> Option<(u64, u64, u64)> {
         components.next()?.parse().ok()?,
         components.next()?.parse().ok()?,
     );
-    components.next().is_none().then_some(version)
+    let (major, minor, patch) = version;
+    (tag == format!("v{major}.{minor}.{patch}")).then_some(version)
 }
 
 fn latest_stable_tag() -> Option<String> {
@@ -199,10 +195,8 @@ async fn removing_isa_preserves_accounts_snapshots_and_search() {
 
 #[tokio::test]
 async fn current_migrations_upgrade_the_latest_release_database() {
-    let Some(release_tag) = latest_stable_tag() else {
-        eprintln!("No stable release tag exists; skipping the released-database upgrade check.");
-        return;
-    };
+    let release_tag = latest_stable_tag()
+        .expect("release upgrade test needs a stable release tag. Run `git fetch --tags`");
 
     let repository_root = String::from_utf8(git_output(&["rev-parse", "--show-toplevel"]))
         .expect("repository path is UTF-8");

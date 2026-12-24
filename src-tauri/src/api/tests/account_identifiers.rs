@@ -1,26 +1,4 @@
 use super::*;
-use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
-
-async fn test_pool() -> SqlitePool {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect_with(
-            SqliteConnectOptions::new()
-                .filename(":memory:")
-                .foreign_keys(true),
-        )
-        .await
-        .unwrap();
-    sqlx::migrate!("./db/migrations").run(&pool).await.unwrap();
-    pool
-}
-
-fn identifier(label: &str, value: &str) -> IdentifierInput {
-    IdentifierInput {
-        label: label.to_owned(),
-        value: value.to_owned(),
-    }
-}
 
 fn input() -> AccountUpsertInput {
     AccountUpsertInput {

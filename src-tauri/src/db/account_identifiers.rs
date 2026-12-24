@@ -45,12 +45,7 @@ pub async fn replace_tx(
 mod tests {
     #[tokio::test]
     async fn identifier_schema_allows_empty_values_and_enforces_constraints() {
-        let pool = sqlx::sqlite::SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect(":memory:")
-            .await
-            .unwrap();
-        sqlx::migrate!("./db/migrations").run(&pool).await.unwrap();
+        let pool = crate::db::test_pool().await;
         sqlx::raw_sql(
         "INSERT INTO institutions (id, name) VALUES (1, 'Test Bank');
          INSERT INTO accounts (id, name, institution_id, type_id, currency_code, account_classification)

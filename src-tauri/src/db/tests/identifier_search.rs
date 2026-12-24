@@ -1,24 +1,8 @@
-use sqlx::{
-    SqlitePool,
-    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
-};
-use worth_lib::contracts;
-
-#[allow(dead_code)]
-#[path = "../src/db/mod.rs"]
-mod db;
+use crate::{contracts, db};
+use sqlx::SqlitePool;
 
 async fn seeded_pool() -> SqlitePool {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect_with(
-            SqliteConnectOptions::new()
-                .filename(":memory:")
-                .foreign_keys(true),
-        )
-        .await
-        .unwrap();
-    sqlx::migrate!("./db/migrations").run(&pool).await.unwrap();
+    let pool = db::test_pool().await;
     sqlx::raw_sql(
         "INSERT INTO institutions (id, name) VALUES (1, 'Example Bank');
          INSERT INTO accounts (id, name, institution_id, type_id, currency_code, account_classification)
