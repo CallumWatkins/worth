@@ -2,7 +2,7 @@
 
 Run **`bun run test`** from the repository root for the frontend, tooling, and Rust app suites. Keep the `run` in the command. `bun test` invokes Bun's built-in runner and misses the Rust suite.
 
-Install dependencies with `bun install --frozen-lockfile` and fetch release tags with `git fetch --tags` so the migration suite can build a released database.
+Install the [build prerequisites](../README.md#prerequisites) and run `bun install --frozen-lockfile`. Fetch release tags with `git fetch --tags` so the migration suite can build a released database.
 
 ## Choose a suite
 
@@ -28,7 +28,17 @@ bun run test:rust dashboard
 
 `bun run test:all` also runs the [releases worker](../workers/releases/README.md#tests) and opens the instrumented desktop app. The worker needs `rustup target add wasm32-unknown-unknown`. Its local Wrangler build can download build tools.
 
-`bun run check:ci` adds linting, typechecking, and release checks to the app tests. `bun run check:all` only checks types and compilation. [PR checks](ci.md) run app tests on Linux and Windows. Native window tests only run on Windows. [Desktop journeys](#desktop) run separately on selected PRs.
+`bun run test`, `bun run test:all`, and `bun run coverage` let the other suites finish after a failure and return a non-zero exit code if any suite fails.
+
+`bun run check:ci` adds linting, typechecking, and release checks to the app tests. `bun run check:all` only checks types and compilation.
+
+## When tests run
+
+[Pull request checks](ci.md) run for every PR, including drafts and branches in a stack. They run frontend and tooling tests on Linux, and Rust app tests on Linux and Windows. Only Windows runs the native window tests. Changes to the releases worker or its build inputs also trigger the worker suite.
+
+Add the `e2e-tests` label to run [desktop journeys](#desktop) immediately and on subsequent commits while the label remains. Changes to the desktop tests or their configuration trigger a run automatically. Only an app version change requires Windows, Linux, and macOS to pass. See [desktop CI](ci.md#desktop-tests) for the path filter and manual runs.
+
+Pushing a branch without a PR or tagging a release does not run these suites.
 
 ## What makes a good test
 
@@ -70,15 +80,13 @@ For forms that change cached data, use a fresh `QueryClient` for each test. The 
 
 Keep private Rust tests in the crate and declare `#[cfg(test)] mod tests;` in the implementation. Put the cases in a separate file so coverage excludes the tests themselves. For example, the planner in `imports/snapshots/mod.rs` uses [snapshots/tests.rs](../src-tauri/src/imports/snapshots/tests.rs), and `imports/snapshots/csv.rs` uses [snapshots/csv/tests.rs](../src-tauri/src/imports/snapshots/csv/tests.rs). Importing a source file into an integration test with `#[path]` also runs its own tests again.
 
-Rust app tests use `db::test_pool().await` for in-memory SQLite with foreign keys and all migrations applied. Reuse account and snapshot fixtures from `api/tests/mod.rs`. Add a feature module to the corresponding `tests/mod.rs` when a suite grows.
+Rust app tests use `db::test_pool().await` for in-memory SQLite with foreign keys and all migrations applied. Within `api/tests/`, reuse the account and snapshot fixtures in its `mod.rs`. Add a feature module to the corresponding `tests/mod.rs` when a suite grows.
 
 For command logic, pass the pool and any date the result depends on into the function behind the Tauri command. For example, [the dashboard tests](../src-tauri/src/api/tests/dashboard.rs) supply a fixed `today` and verify daily totals from stored snapshots. Check rejected writes by reading the database afterwards.
 
 Schema tests in `src-tauri/tests/` start with `common::in_memory_pool().await` and choose their own migrations. The release upgrade test requires a local stable tag and fails with a recovery step if none is available.
 
 ### Desktop
-
-Add the `e2e-tests` label to run desktop tests immediately and on subsequent commits while the label remains. Changes to the desktop tests or their configuration trigger a run automatically. Only an app version change requires all three platforms to pass. See [desktop CI](ci.md#desktop-tests) for the path filter and manual runs.
 
 Reserve desktop tests for risks that cross layers, such as a saved balance surviving a restart. Use the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) and a graphical session. On headless Ubuntu, install `xvfb` and `dbus-daemon`, then use `xvfb-run -a dbus-run-session -- bun run test:e2e`.
 
