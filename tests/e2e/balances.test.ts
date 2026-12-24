@@ -1,8 +1,7 @@
-import type { Browser } from "webdriverio";
 import { expect, test } from "vitest";
 import { createDesktop } from "./desktop";
 
-async function createAccountWithBalance(browser: Browser) {
+async function createAccountWithBalance(browser: WebdriverIO.Browser) {
   const skip = browser.$("button=Skip");
   await skip.waitForDisplayed({ timeout: 15_000 });
   await skip.click();
