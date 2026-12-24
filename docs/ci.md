@@ -12,13 +12,13 @@ The aggregate job depends on these checks:
 | --- | --- |
 | `changes` | Detect changes to the releases worker and desktop test setup. |
 | `migrations` | Reject changes to migrations frozen by a stable release tag. |
-| `ts-test` | Run frontend and tooling tests, including the migration checker. |
+| `ts-test` | Run frontend tests with V8 coverage and tooling tests including the migration checker. |
 | `ts-lint` | Run strict TypeScript/Vue ESLint. |
 | `ts-typecheck` | Run Nuxt typecheck. |
 | `rust-fmt` | Check Rust app formatting. |
 | `rust-check` | Run locked Rust app `cargo check`. |
 | `rust-clippy` | Run locked Rust app Clippy with warnings denied. |
-| `rust-test` | Run locked Rust app tests on Linux and Windows, including native window tests on Windows. |
+| `rust-test` | Run locked Rust app tests with LLVM coverage on Linux and native window tests as part of the Windows suite. |
 | `versions` | Check source version sync and compare the app version with the PR base. |
 | `desktop-required` | Run the desktop journeys on all three platforms when the app version changes. |
 | `contracts` | Regenerate committed contracts and fail on drift. |
@@ -33,6 +33,8 @@ bun run check:ci
 ```
 
 The local `check:ci` script covers the app and release checks on the current platform. Run desktop tests separately with `bun run test:e2e`. See [Testing](testing.md) for individual suites. CI checks the releases worker when the worker, its workflows, or shared dependency and toolchain files change.
+
+The frontend and Linux Rust jobs each run the suite once with coverage and publish a line summary in GitHub Actions. A failing test or missing report fails its job. See [Reading coverage](testing.md#reading-coverage) for scope and local reports.
 
 ## Desktop tests
 

@@ -7,6 +7,13 @@ process.env.TZ = "Europe/London";
 
 export default defineConfig({
   test: {
+    coverage: {
+      provider: "v8",
+      include: ["app/**/*.{ts,vue}"],
+      exclude: ["app/generated/**", "app/scripts/**", "**/*.d.ts"],
+      reporter: ["text-summary", "json-summary", "html"],
+      reportOnFailure: true
+    },
     projects: [
       {
         resolve: { alias: { "~": fileURLToPath(new URL("./app", import.meta.url)) } },
