@@ -55,7 +55,11 @@ Use the Node environment for logic that needs no DOM or Nuxt auto-imports. In th
 
 Use `~/` imports for application code. The two discovery patterns live in `vitest.config.ts`. Keep them in sync with the test directories included by the Nuxt TypeScript projects and ESLint. A new test file should appear under exactly one project in the test output.
 
-Vitest uses `Europe/London` so summer dates can expose accidental UTC conversions. For components, [mount the real dialog](../tests/nuxt/delete-account.test.ts), stub the generated commands, and check the visible result. For [forms that change cached data](../tests/nuxt/add-snapshots.test.ts), use a fresh QueryClient and verify what the next read returns after success and failure.
+Vitest uses `Europe/London` so summer dates can expose accidental UTC conversions.
+
+For component tests, mount the real component, stub the generated commands, and check what the user sees. See the [account deletion tests](../tests/nuxt/delete-account.test.ts) for an example.
+
+For forms that change cached data, use a fresh `QueryClient` for each test. The [snapshot creation tests](../tests/nuxt/add-snapshots.test.ts) show how to check what the next read returns after a failed save and a successful retry.
 
 ### Rust
 
