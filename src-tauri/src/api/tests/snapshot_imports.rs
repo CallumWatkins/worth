@@ -29,6 +29,40 @@ async fn a_snapshot_added_after_preview_cannot_be_overwritten_without_confirmati
 }
 
 #[tokio::test]
+async fn confirming_one_previewed_overwrite_does_not_authorise_a_second_one() {
+    let pool = test_pool().await;
+    let account = create_account(&pool).await;
+    let first = date(2026, 1, 8);
+    let today = date(2026, 1, 9);
+    insert_snapshot(&pool, account, first, 100).await;
+    let csv = csv_input("date,balance\n2026-01-08,2.00\n2026-01-09,3.00\n");
+    let mut options = import_options("overwrite", "include", "keep_last", false);
+    let preview = account_snapshot_import_preview_with_today(
+        &pool,
+        account,
+        csv.clone(),
+        options.clone(),
+        today,
+    )
+    .await
+    .unwrap();
+    assert_eq!(preview.summary.overwrite_count, 1);
+    assert_eq!(preview.summary.create_count, 1);
+    options.overwrite_existing_confirmed = true;
+
+    // A new snapshot turns the previewed creation into an extra overwrite.
+    insert_snapshot(&pool, account, today, 500).await;
+    let result =
+        account_snapshot_import_commit_with_today(&pool, account, csv, options, today).await;
+
+    assert_eq!(
+        snapshot_balances(&pool, account).await,
+        [(first, 100), (today, 500)]
+    );
+    assert_matches!(result, Err(ApiError::Validation(_)));
+}
+
+#[tokio::test]
 async fn a_failed_import_write_rolls_back_an_earlier_overwrite() {
     let pool = test_pool().await;
     let account = create_account(&pool).await;

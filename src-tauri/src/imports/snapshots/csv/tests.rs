@@ -41,6 +41,27 @@ fn inspect_normalizes_headers_and_samples_values() {
 }
 
 #[test]
+fn an_existing_header_matching_a_generated_suffix_still_selects_the_right_balance() {
+    let input = source(
+        "date,balance,balance,balance (2)\n2026-01-09,1.00,2.00,3.00\n",
+        true,
+    );
+    let inspection = inspect(&input).unwrap();
+    let balance_from = |column: usize| {
+        let options = CsvSnapshotImportOptionsInput {
+            amount_column: inspection.columns[column].name.clone(),
+            ..options()
+        };
+        candidates(&input, &options).unwrap()[0].balance_minor
+    };
+
+    assert_eq!(inspection.columns[2].sample_values, ["2.00"]);
+    assert_eq!(balance_from(2), Some(200));
+    assert_eq!(inspection.columns[3].sample_values, ["3.00"]);
+    assert_eq!(balance_from(3), Some(300));
+}
+
+#[test]
 fn inspect_headerless_csv_generates_columns_and_skips_blank_rows() {
     let inspection = inspect(&source("2026-01-09,1.00\n\n2026-01-10,2.00\n", false)).unwrap();
 
@@ -255,6 +276,14 @@ fn parse_amount_minor_rejects_misplaced_punctuation() {
     assert_eq!(parse_amount_minor("1,234.", COMMA_THOUSANDS), None);
     assert_eq!(parse_amount_minor("(1,234.56", COMMA_THOUSANDS), None);
     assert_eq!(parse_amount_minor("-(1,234.56)", COMMA_THOUSANDS), None);
+}
+
+#[test]
+fn a_four_digit_year_format_rejects_a_two_digit_year() {
+    assert_eq!(
+        parse_plain_date("31/01/26", CsvSnapshotImportDateFormat::DdMmYyyySlash),
+        None
+    );
 }
 
 #[test]

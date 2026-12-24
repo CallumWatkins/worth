@@ -3,11 +3,14 @@ import { isAccountClosed } from "~/utils/account-status";
 import {
   addDaysToCalendarDateIsoString,
   getCalendarDateIsoStringFromInputValue,
+  getCalendarDateIsoStringFromUtcMilliseconds,
   getCalendarDateModelValueFromIsoString,
-  getDateObjectFromCalendarDateIsoString
+  getDateObjectFromCalendarDateIsoString,
+  getUtcMillisecondsFromCalendarDateIsoString
 } from "~/utils/dates";
 
 test.each([
+  ["0026-01-31", 1, "0026-02-01"],
   ["2024-02-28", 1, "2024-02-29"],
   ["2025-03-01", -1, "2025-02-28"],
   ["2024-12-31", 1, "2025-01-01"],
@@ -15,6 +18,11 @@ test.each([
   ["2025-10-27", -2, "2025-10-25"]
 ] as const)("moves %s by %i calendar days to %s", (start, days, expected) => {
   expect(addDaysToCalendarDateIsoString(start, days)).toBe(expected);
+});
+
+test("preserves a date with a leading-zero year when looking up daily balances", () => {
+  const ms = getUtcMillisecondsFromCalendarDateIsoString("0026-01-31");
+  expect(getCalendarDateIsoStringFromUtcMilliseconds(ms)).toBe("0026-01-31");
 });
 
 test("keeps a date selected in summer on the same local day through display and editing", () => {

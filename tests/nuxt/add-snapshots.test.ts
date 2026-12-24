@@ -73,6 +73,30 @@ test("requires confirmation and only authorises overwrites for conflicting dates
   ] });
 });
 
+test("does not carry overwrite consent into a new batch after removing every row", async () => {
+  const create = vi.spyOn(commands, "accountSnapshotsCreate").mockResolvedValue({ status: "ok", data: null });
+  const { form } = await openForm([
+    { id: 1, date: "2025-01-01", balance_minor: 100, created_at: new Date("2025-01-01") },
+    { id: 2, date: "2025-01-02", balance_minor: 200, created_at: new Date("2025-01-02") }
+  ]);
+  form.onRowDateUpdate(0, parseDate("2025-01-01"));
+  form.onRowAmountUpdate(0, 3);
+  expect(form.hasOverwriteConflicts.value).toBe(true);
+  form.overwriteExistingConfirmed.value = true;
+  await nextTick();
+
+  form.removeRow(0);
+  await nextTick();
+  expect(form.hasOverwriteConflicts.value).toBe(false);
+  form.onRowDateUpdate(0, parseDate("2025-01-02"));
+  form.onRowAmountUpdate(0, 4);
+  await nextTick();
+  await form.onSubmit();
+
+  expect(create).not.toHaveBeenCalled();
+  expect(form.overwriteConfirmationError.value).toBe("Confirm overwrite to continue");
+});
+
 test.each([
   ["2025-01-02", "Duplicate date"],
   ["2025-01-01", "Snapshots must stay in ascending date order"]
