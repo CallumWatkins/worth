@@ -55,6 +55,8 @@ Use the Node environment for logic that needs no DOM or Nuxt auto-imports. In th
 
 Use `~/` imports for application code. The two discovery patterns live in `vitest.config.ts`. Keep them in sync with the test directories included by the Nuxt TypeScript projects and ESLint. A new test file should appear under exactly one project in the test output.
 
+Vitest uses `Europe/London` so summer dates can expose accidental UTC conversions. For components, [mount the real dialog](../tests/nuxt/delete-account.test.ts), stub the generated commands, and check the visible result. For [forms that change cached data](../tests/nuxt/add-snapshots.test.ts), use a fresh QueryClient and verify what the next read returns after success and failure.
+
 ### Rust
 
 Rust app tests use `db::test_pool().await` for in-memory SQLite with foreign keys and all migrations applied. Reuse account and snapshot fixtures from `api/tests/mod.rs`. Add a feature module to the corresponding `tests/mod.rs` when a suite grows. Keep tests that need private code inside the crate. Importing a source file into an integration test with `#[path]` also runs its own tests again.
