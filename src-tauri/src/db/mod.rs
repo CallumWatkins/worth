@@ -1466,19 +1466,4 @@ pub async fn institution_delete(
 mod tests;
 
 #[cfg(test)]
-pub(crate) async fn test_pool() -> SqlitePool {
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect_with(
-            SqliteConnectOptions::new()
-                .filename(":memory:")
-                .foreign_keys(true),
-        )
-        .await
-        .expect("connect to in-memory SQLite database");
-    sqlx::migrate!("./db/migrations")
-        .run(&pool)
-        .await
-        .expect("run migrations");
-    pool
-}
+pub(crate) use tests::test_pool;
