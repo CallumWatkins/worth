@@ -1,12 +1,57 @@
 use super::*;
 
+async fn create_loan(pool: &SqlitePool, existing_account: i64) -> i64 {
+    sqlx::query_scalar(
+        "INSERT INTO accounts (name, institution_id, type_id, currency_code, account_classification)
+         SELECT 'Student loan', institution_id, (SELECT id FROM account_types WHERE name = 'loan'), 'GBP', 'liability'
+         FROM accounts WHERE id = ? RETURNING id",
+    )
+    .bind(existing_account)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn each_account_carries_its_own_balance_across_gaps_and_the_start_of_the_chart() {
+    let pool = test_pool().await;
+    let savings = create_account(&pool).await;
+    let loan = create_loan(&pool, savings).await;
+    insert_snapshot(&pool, savings, date(2026, 2, 28), 10_000).await;
+    insert_snapshot(&pool, loan, date(2026, 3, 2), -4_000).await;
+    insert_snapshot(&pool, savings, date(2026, 3, 4), 15_000).await;
+    insert_snapshot(&pool, loan, date(2026, 3, 5), 0).await;
+    insert_snapshot(&pool, savings, date(2026, 3, 31), 90_000).await;
+
+    let chart = dashboard_balance_over_time_with_today(
+        &pool,
+        BalanceOverTimePeriod::P1M,
+        date(2026, 3, 30),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(chart.len(), 30);
+    assert_eq!(chart[0].date, date(2026, 3, 1));
+    assert_eq!(
+        chart[..5]
+            .iter()
+            .map(|p| p.balance_minor)
+            .collect::<Vec<_>>(),
+        [10_000, 6_000, 6_000, 11_000, 15_000]
+    );
+    assert_eq!(
+        (chart[29].date, chart[29].balance_minor),
+        (date(2026, 3, 30), 15_000)
+    );
+}
+
 #[tokio::test]
 async fn dashboard_exclusions_apply_to_summary_history_and_account_lifecycle() {
     let pool = test_pool().await;
     let savings = create_account(&pool).await;
     let today = date(2026, 9, 13);
-    let loan = sqlx::query("INSERT INTO accounts (name, institution_id, type_id, currency_code, account_classification) SELECT 'Student loan', institution_id, (SELECT id FROM account_types WHERE name = 'loan'), 'GBP', 'liability' FROM accounts WHERE id = ?")
-        .bind(savings).execute(&pool).await.unwrap().last_insert_rowid();
+    let loan = create_loan(&pool, savings).await;
     insert_snapshot(&pool, savings, today - Duration::days(40), 10_000).await;
     insert_snapshot(&pool, savings, today, 12_000).await;
     insert_snapshot(&pool, loan, today - Duration::days(80), -90_000).await;

@@ -2,8 +2,10 @@ mod account_identifiers;
 mod accounts;
 mod dashboard;
 mod institution_identifiers;
+mod institutions;
 mod labels;
 mod snapshot_imports;
+mod snapshots;
 
 use super::*;
 use crate::db::test_pool;
@@ -16,35 +18,26 @@ fn identifier(label: &str, value: &str) -> IdentifierInput {
 }
 
 async fn create_account(pool: &SqlitePool) -> i64 {
-    let institution_id = sqlx::query("INSERT INTO institutions (name) VALUES ('Bank')")
+    create_account_at(pool, "Bank", "Everyday").await
+}
+
+async fn create_account_at(pool: &SqlitePool, institution: &str, name: &str) -> i64 {
+    sqlx::query("INSERT INTO institutions (name) VALUES (?) ON CONFLICT(name) DO NOTHING")
+        .bind(institution)
         .execute(pool)
         .await
-        .unwrap()
-        .last_insert_rowid();
-    let type_id =
-        sqlx::query_scalar::<_, i64>("SELECT id FROM account_types WHERE name = 'current'")
-            .fetch_one(pool)
-            .await
-            .unwrap();
+        .unwrap();
 
-    sqlx::query(
-        r"
-        INSERT INTO accounts (
-            name,
-            institution_id,
-            type_id,
-            currency_code,
-            account_classification
-        )
-        VALUES ('Everyday', ?, ?, 'GBP', 'asset')
-        ",
+    sqlx::query_scalar(
+        "INSERT INTO accounts (name, institution_id, type_id, currency_code, account_classification)
+         SELECT ?, i.id, t.id, 'GBP', 'asset' FROM institutions i CROSS JOIN account_types t
+         WHERE i.name = ? AND t.name = 'current' RETURNING id",
     )
-    .bind(institution_id)
-    .bind(type_id)
-    .execute(pool)
+    .bind(name)
+    .bind(institution)
+    .fetch_one(pool)
     .await
     .unwrap()
-    .last_insert_rowid()
 }
 
 async fn insert_snapshot(
@@ -52,7 +45,7 @@ async fn insert_snapshot(
     account_id: i64,
     balance_date: NaiveDate,
     balance_minor: i64,
-) {
+) -> i64 {
     sqlx::query(
         r"
         INSERT INTO account_balance_snapshots (account_id, balance_date, balance_minor)
@@ -64,7 +57,8 @@ async fn insert_snapshot(
     .bind(balance_minor)
     .execute(pool)
     .await
-    .unwrap();
+    .unwrap()
+    .last_insert_rowid()
 }
 
 async fn snapshot_balances(pool: &SqlitePool, account_id: i64) -> Vec<(NaiveDate, i64)> {

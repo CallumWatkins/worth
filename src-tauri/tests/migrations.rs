@@ -253,8 +253,37 @@ async fn current_migrations_upgrade_the_latest_release_database() {
         .run(&pool)
         .await
         .expect("build a database using the latest released migrations");
+    sqlx::raw_sql(
+        "INSERT INTO institutions (id, name) VALUES (1, 'Bank');
+         INSERT INTO accounts (id, name, institution_id, type_id, currency_code, account_classification)
+         SELECT 1, 'Loan', 1, id, 'GBP', 'liability' FROM account_types WHERE name = 'loan';
+         INSERT INTO account_balance_snapshots (account_id, balance_date, balance_minor)
+         VALUES (1, '2024-02-29', -12345), (1, '2024-03-02', 0);",
+    )
+    .execute(&pool)
+    .await
+    .expect("seed a released account with sparse balance history");
+
     MIGRATOR
         .run(&pool)
         .await
         .expect("upgrade the latest release database using current migrations");
+
+    let history: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT s.balance_date, s.balance_minor
+         FROM account_balance_snapshots s
+         JOIN accounts a ON a.id = s.account_id
+         JOIN institutions i ON i.id = a.institution_id
+         WHERE i.name = 'Bank' AND a.name = 'Loan' ORDER BY s.balance_date",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("read the upgraded account's history");
+    assert_eq!(
+        history,
+        [
+            ("2024-02-29".to_owned(), -12345),
+            ("2024-03-02".to_owned(), 0)
+        ]
+    );
 }

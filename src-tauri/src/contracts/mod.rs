@@ -573,31 +573,28 @@ mod tests {
     use chrono::NaiveDate;
     use garde::Validate;
 
-    use super::{
-        AccountSnapshotUpdateInput, AccountSnapshotWriteInput, BALANCE_MINOR_ABS_MAX,
-        BALANCE_TOO_LARGE, InstitutionUpsertInput,
-    };
+    use super::{AccountSnapshotUpdateInput, AccountSnapshotWriteInput, InstitutionUpsertInput};
 
     #[test]
-    fn snapshot_write_inputs_reject_balances_above_javascript_safe_integer_range() {
+    fn snapshot_writes_reject_one_penny_above_the_balance_limit() {
         let input = AccountSnapshotWriteInput {
             date: date(),
-            balance_minor: BALANCE_MINOR_ABS_MAX + 1,
+            balance_minor: 100_000_000_000_000,
             overwrite_existing: false,
         };
 
-        assert_validation_message(input.validate(), BALANCE_TOO_LARGE);
+        assert_validation_message(input.validate(), "Balance is too large");
     }
 
     #[test]
-    fn snapshot_update_inputs_reject_balances_below_javascript_safe_integer_range() {
+    fn snapshot_updates_reject_one_penny_below_the_balance_limit() {
         let input = AccountSnapshotUpdateInput {
             date: date(),
-            balance_minor: -BALANCE_MINOR_ABS_MAX - 1,
+            balance_minor: -100_000_000_000_000,
             overwrite_existing: false,
         };
 
-        assert_validation_message(input.validate(), BALANCE_TOO_LARGE);
+        assert_validation_message(input.validate(), "Balance is too large");
     }
 
     #[test]

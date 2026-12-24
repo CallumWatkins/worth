@@ -799,8 +799,14 @@ pub async fn account_snapshots_create(
     account_id: i64,
     input: AccountSnapshotsCreateInput,
 ) -> Result<(), ApiError> {
-    let pool = &state.pool;
+    create_account_snapshots(&state.pool, account_id, input).await
+}
 
+async fn create_account_snapshots(
+    pool: &SqlitePool,
+    account_id: i64,
+    input: AccountSnapshotsCreateInput,
+) -> Result<(), ApiError> {
     let exists = db::account_get_full(pool, account_id)
         .await
         .map_err(|_| ApiError::Db)?
@@ -854,8 +860,15 @@ pub async fn account_snapshot_update(
     snapshot_id: i64,
     input: AccountSnapshotUpdateInput,
 ) -> Result<(), ApiError> {
-    let pool = &state.pool;
+    update_account_snapshot(&state.pool, account_id, snapshot_id, input).await
+}
 
+async fn update_account_snapshot(
+    pool: &SqlitePool,
+    account_id: i64,
+    snapshot_id: i64,
+    input: AccountSnapshotUpdateInput,
+) -> Result<(), ApiError> {
     let exists = db::account_get_full(pool, account_id)
         .await
         .map_err(|_| ApiError::Db)?
@@ -909,8 +922,14 @@ pub async fn account_snapshots_delete(
     account_id: i64,
     input: AccountSnapshotsDeleteInput,
 ) -> Result<(), ApiError> {
-    let pool = &state.pool;
+    delete_account_snapshots(&state.pool, account_id, input).await
+}
 
+async fn delete_account_snapshots(
+    pool: &SqlitePool,
+    account_id: i64,
+    input: AccountSnapshotsDeleteInput,
+) -> Result<(), ApiError> {
     let exists = db::account_get_full(pool, account_id)
         .await
         .map_err(|_| ApiError::Db)?
@@ -1110,7 +1129,13 @@ pub async fn institutions_delete_preview(
     state: State<'_, AppState>,
     institution_id: i64,
 ) -> Result<InstitutionDeletePreviewDto, ApiError> {
-    let pool = &state.pool;
+    institution_delete_preview(&state.pool, institution_id).await
+}
+
+async fn institution_delete_preview(
+    pool: &SqlitePool,
+    institution_id: i64,
+) -> Result<InstitutionDeletePreviewDto, ApiError> {
     let Some(institution) = db::institution_get(pool, institution_id)
         .await
         .map_err(|_| ApiError::Db)?
@@ -1167,9 +1192,16 @@ pub async fn account_balance_over_time(
     account_id: i64,
     period: BalanceOverTimePeriod,
 ) -> Result<Vec<BalancePointDto>, ApiError> {
-    let today = Local::now().date_naive();
-    let pool = &state.pool;
+    account_balance_over_time_with_today(&state.pool, account_id, period, Local::now().date_naive())
+        .await
+}
 
+async fn account_balance_over_time_with_today(
+    pool: &SqlitePool,
+    account_id: i64,
+    period: BalanceOverTimePeriod,
+    today: NaiveDate,
+) -> Result<Vec<BalancePointDto>, ApiError> {
     // Ensure account exists.
     let exists = db::account_get_full(pool, account_id)
         .await
