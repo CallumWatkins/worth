@@ -10,6 +10,7 @@ Install dependencies with `bun install --frozen-lockfile` and fetch release tags
 | --- | --- | --- |
 | TypeScript logic, generated validators, and utilities | `tests/unit/**/*.test.ts` | `bun run test:unit` |
 | DOM behaviour, Nuxt composables, and Vue components | `tests/nuxt/**/*.test.ts` | `bun run test:nuxt` |
+| Desktop journeys through Vue, Tauri IPC, and SQLite | `tests/e2e/**/*.test.ts` | `bun run test:e2e` |
 | Repository tooling | `app/scripts/*.test.mjs` | `bun run test:scripts` |
 | Rust domain rules and parsing | A `#[cfg(test)]` module beside the implementation in `src-tauri/src/` | `bun run test:rust` |
 | Commands and database queries | `src-tauri/src/api/tests/` or `src-tauri/src/db/tests/` | `bun run test:rust` |
@@ -25,7 +26,7 @@ bun run test:nuxt window-snap
 bun run test:rust dashboard
 ```
 
-`bun run test:all` includes the [releases worker](../workers/releases/README.md#tests), which needs `rustup target add wasm32-unknown-unknown`. Its local Wrangler build can download build tools.
+`bun run test:all` also runs the [releases worker](../workers/releases/README.md#tests) and opens the instrumented desktop app. The worker needs `rustup target add wasm32-unknown-unknown`. Its local Wrangler build can download build tools.
 
 `bun run check:ci` adds linting, typechecking, and release checks to the app tests. `bun run check:all` only checks types and compilation. [PR checks](ci.md) exercise both Linux and Windows. Native window tests only run on Windows.
 
@@ -68,3 +69,13 @@ Rust app tests use `db::test_pool().await` for in-memory SQLite with foreign key
 For command logic, pass the pool and any date the result depends on into the function behind the Tauri command. For example, [the dashboard tests](../src-tauri/src/api/tests/dashboard.rs) supply a fixed `today` and verify daily totals from stored snapshots. Check rejected writes by reading the database afterwards.
 
 Schema tests in `src-tauri/tests/` start with `common::in_memory_pool().await` and choose their own migrations. The release upgrade test requires a local stable tag and fails with a recovery step if none is available.
+
+### Desktop
+
+Reserve desktop tests for risks that cross layers, such as a saved balance surviving a restart. Use the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) and a graphical session. On headless Ubuntu, install `xvfb` and `dbus-daemon`, then use `xvfb-run -a dbus-run-session -- bun run test:e2e`.
+
+`bun run test:e2e` builds the app and runs a separate Vitest configuration with WebdriverIO. It opens real windows. For quicker iteration, reuse the build with `bun run test:e2e:run -t "restart"`. Rebuild with `bun run build:e2e` whenever the app or build configuration changes.
+
+Follow [the balance journeys](../tests/e2e/balances.test.ts). Call `createDesktop()` inside each test. Each call to the returned function launches a fresh process with that test's profile. Drive visible controls, wait for observable results, and use synthetic data. Keep IPC and SQLite real. The harness closes the session and removes the profile. On failure, look in `.cache/e2e/failures/` for a screenshot if the WebView was available.
+
+The [Tauri overlay](../src-tauri/tauri.e2e.conf.json5) packages a separate Nuxt build with analytics and updates disabled. The `e2e` Cargo feature enables a loopback WebDriver only for a debug build with the test identifier, a generated run ID, and an explicit port. Keep `@wdio/tauri-service` and `tauri-plugin-wdio-webdriver` pinned together. Ordinary builds never need the driver.

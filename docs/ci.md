@@ -33,6 +33,12 @@ bun run check:ci
 
 The local `check:ci` script covers the app and release gates on the current platform. See [Testing](testing.md) for individual suites. CI checks the releases worker when the worker, its workflows, or shared dependency and toolchain files change.
 
+## Desktop tests
+
+[Desktop tests](../.github/workflows/desktop-tests.yml) run separately on pull requests and on manual dispatch. Each job builds the instrumented app and drives the same journeys on Windows, Linux with a virtual display, or macOS. When available, synthetic WebView screenshots from failed journeys are kept for seven days.
+
+These checks report failures independently of `ci-required` while the desktop suite establishes a reliability record. Run `bun run test:e2e` to reproduce locally.
+
 ## Released migrations
 
 A migration becomes immutable when it is included in a stable `v*.*.*` tag. The migration check compares `HEAD` with the highest stable tag, rejecting changes, deletions, and renames of migration files present in that tag. Migrations added after the tag remain editable until the next stable tag is created.

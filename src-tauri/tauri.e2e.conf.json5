@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Worth E2E",
+  "identifier": "app.useworth.e2e",
+  "build": {
+    "beforeBuildCommand": "bun run generate --envName e2e",
+    "frontendDist": "../.cache/e2e/output/public",
+    "devUrl": null
+  },
+  "app": {
+    "security": {
+      "csp": {
+        "connect-src": "'self' ipc: http://ipc.localhost"
+      },
+      "devCsp": null
+    }
+  },
+  "bundle": {
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": null
+  }
+}
