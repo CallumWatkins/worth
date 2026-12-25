@@ -12,7 +12,7 @@ Install dependencies with `bun install --frozen-lockfile` and fetch release tags
 | DOM behaviour, Nuxt composables, and Vue components | `tests/nuxt/**/*.test.ts` | `bun run test:nuxt` |
 | Desktop journeys through Vue, Tauri IPC, and SQLite | `tests/e2e/**/*.test.ts` | `bun run test:e2e` |
 | Repository tooling | `app/scripts/*.test.mjs` | `bun run test:scripts` |
-| Rust domain rules and parsing | A `#[cfg(test)]` module beside the implementation in `src-tauri/src/` | `bun run test:rust` |
+| Rust domain rules and parsing | The module's `tests.rs` in `src-tauri/src/` | `bun run test:rust` |
 | Commands and database queries | `src-tauri/src/api/tests/` or `src-tauri/src/db/tests/` | `bun run test:rust` |
 | Database schema and upgrades | `src-tauri/tests/` | `bun run test:rust` |
 | Release metadata and compiled worker routes | `workers/releases/src/` and `workers/releases/tests/` | `bun run test:releases-worker` |
@@ -68,7 +68,9 @@ For forms that change cached data, use a fresh `QueryClient` for each test. The 
 
 ### Rust
 
-Rust app tests use `db::test_pool().await` for in-memory SQLite with foreign keys and all migrations applied. Reuse account and snapshot fixtures from `api/tests/mod.rs`. Add a feature module to the corresponding `tests/mod.rs` when a suite grows. Keep tests that need private code inside the crate. Importing a source file into an integration test with `#[path]` also runs its own tests again.
+Keep private Rust tests in the crate and declare `#[cfg(test)] mod tests;` in the implementation. Put the cases in a separate file so coverage excludes the tests themselves. For example, the planner in `imports/snapshots/mod.rs` uses [snapshots/tests.rs](../src-tauri/src/imports/snapshots/tests.rs), and `imports/snapshots/csv.rs` uses [snapshots/csv/tests.rs](../src-tauri/src/imports/snapshots/csv/tests.rs). Importing a source file into an integration test with `#[path]` also runs its own tests again.
+
+Rust app tests use `db::test_pool().await` for in-memory SQLite with foreign keys and all migrations applied. Reuse account and snapshot fixtures from `api/tests/mod.rs`. Add a feature module to the corresponding `tests/mod.rs` when a suite grows.
 
 For command logic, pass the pool and any date the result depends on into the function behind the Tauri command. For example, [the dashboard tests](../src-tauri/src/api/tests/dashboard.rs) supply a fixed `today` and verify daily totals from stored snapshots. Check rejected writes by reading the database afterwards.
 
@@ -89,7 +91,7 @@ The [Tauri overlay](../src-tauri/tauri.e2e.conf.json5) packages a separate Nuxt 
 ## Reading coverage
 
 - `bun run coverage:frontend` runs both frontend projects and writes `coverage/index.html`. V8 measures TypeScript and Vue files under `app/`, including unimported files. Generated code, declarations, and tooling are excluded.
-- `bun run coverage:rust` prints a per-file report for the current platform. Add `--html` to generate `src-tauri/target/llvm-cov/html/index.html`. It includes the app and development binaries. Inline test bodies also count, so check the source when interpreting a high percentage.
+- `bun run coverage:rust` prints a per-file report for the current platform. Add `--html` to generate `src-tauri/target/llvm-cov/html/index.html`. It includes the app and development binaries and excludes the separate test files.
 - `bun run coverage` runs both. Desktop journeys and the releases worker have their own processes and contribute to neither report.
 
 Only Rust coverage needs additional tools. Install them from the repository root with the pinned Rust toolchain.
