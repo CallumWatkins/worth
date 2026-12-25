@@ -25,15 +25,11 @@ export function getDateObjectFromCalendarDateIsoString(isoDate: string | null | 
 }
 
 export function getUtcMillisecondsFromCalendarDateIsoString(isoDate: string) {
-  const parts = isoDate.split("-");
-  if (parts.length !== 3) return Number.NaN;
+  const ms = Date.parse(`${isoDate}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return Number.NaN;
 
-  const year = Number.parseInt(parts[0]!, 10);
-  const month = Number.parseInt(parts[1]!, 10);
-  const day = Number.parseInt(parts[2]!, 10);
-
-  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return Number.NaN;
-  return Date.UTC(year, month - 1, day);
+  // Date.parse can turn 29 February 2025 into 1 March 2025.
+  return getCalendarDateIsoStringFromUtcMilliseconds(ms) === isoDate ? ms : Number.NaN;
 }
 
 export function getCalendarDateIsoStringFromUtcMilliseconds(ms: number) {

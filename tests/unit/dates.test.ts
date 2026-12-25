@@ -20,9 +20,17 @@ test.each([
   expect(addDaysToCalendarDateIsoString(start, days)).toBe(expected);
 });
 
-test("preserves a date with a leading-zero year when looking up daily balances", () => {
-  const ms = getUtcMillisecondsFromCalendarDateIsoString("0026-01-31");
-  expect(getCalendarDateIsoStringFromUtcMilliseconds(ms)).toBe("0026-01-31");
+test.each(["0026-01-31", "0000-01-01"])("preserves %s when looking up daily balances", (date) => {
+  const ms = getUtcMillisecondsFromCalendarDateIsoString(date);
+  expect(getCalendarDateIsoStringFromUtcMilliseconds(ms)).toBe(date);
+});
+
+test("uses midnight UTC for daily balances during British Summer Time", () => {
+  expect(getUtcMillisecondsFromCalendarDateIsoString("2025-07-01")).toBe(Date.UTC(2025, 6, 1));
+});
+
+test.each(["not-a-date", "2025-02-29"])("returns NaN for an invalid balance date of %s", (date) => {
+  expect(getUtcMillisecondsFromCalendarDateIsoString(date)).toBeNaN();
 });
 
 test("keeps a date selected in summer on the same local day through display and editing", () => {
