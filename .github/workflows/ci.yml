@@ -88,8 +88,14 @@ jobs:
       - name: Test repository scripts
         run: bun run test:scripts
 
-      - name: Test frontend
-        run: bun run test:frontend
+      - name: Test frontend with coverage
+        run: bun run coverage:frontend
+
+      - name: Summarise frontend coverage
+        if: ${{ !cancelled() && (success() || hashFiles('coverage/coverage-summary.json') != '') }}
+        run: |
+          jq -er '.total.lines | select(.total > 0) | "Frontend line coverage \(.pct)% (\(.covered)/\(.total))"' \
+            coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
 
   ts-lint:
     name: TypeScript and Vue lint
@@ -254,13 +260,33 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             src-tauri/target
-          key: cargo-app-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'src-tauri/crates/**/Cargo.toml') }}-${{ github.job }}
-          restore-keys: |
-            cargo-app-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'src-tauri/crates/**/Cargo.toml') }}-
-            cargo-app-${{ runner.os }}-
+          key: cargo-tests-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'src-tauri/crates/**/Cargo.toml') }}
+          restore-keys: cargo-tests-${{ runner.os }}-
 
-      - name: Test Rust app
+      - name: Test Rust app on Windows
+        if: runner.os == 'Windows'
         run: bun run test:rust
+
+      - name: Install LLVM tools
+        if: runner.os == 'Linux'
+        run: rustup component add llvm-tools-preview
+
+      - name: Install cargo-llvm-cov
+        if: runner.os == 'Linux'
+        uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-llvm-cov@0.9.4
+          fallback: none
+
+      - name: Test Rust app with coverage on Linux
+        if: runner.os == 'Linux'
+        run: bun run coverage:rust --json --summary-only --output-path "$RUNNER_TEMP/rust-coverage.json"
+
+      - name: Summarise Rust coverage
+        if: runner.os == 'Linux'
+        run: |
+          jq -er '.data[0].totals.lines | select(.count > 0) | "Linux Rust line coverage \(.percent * 100 | round / 100)% (\(.covered)/\(.count))"' \
+            "$RUNNER_TEMP/rust-coverage.json" >> "$GITHUB_STEP_SUMMARY"
 
   versions:
     name: Version sync

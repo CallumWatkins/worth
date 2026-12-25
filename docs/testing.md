@@ -1,6 +1,6 @@
 # Testing
 
-Run **`bun run test`** from the repository root for the app. Keep the `run` in the command. `bun test` invokes Bun's built-in runner and misses the Rust suite.
+Run **`bun run test`** from the repository root for the frontend, tooling, and Rust app suites. Keep the `run` in the command. `bun test` invokes Bun's built-in runner and misses the Rust suite.
 
 Install dependencies with `bun install --frozen-lockfile` and fetch release tags with `git fetch --tags` so the migration suite can build a released database.
 
@@ -48,6 +48,10 @@ Choose the smallest suite that can reproduce the failure. Read the [domain rules
 
 Use synthetic data, fixed dates, and a fresh database for each scenario. Never run tests against a personal or development database. Check the resulting records or user-visible state and verify what remains unchanged after an error.
 
+For a change that crosses layers, decide which failure each test should catch. For example, when adding a new way to edit a balance, check stored pennies and rejected writes in Rust, the user's choices and retry behaviour in Nuxt, and the complete journey on desktop if the integration itself introduces a risk.
+
+Run the focused test first, then the relevant suites. Check that the runner found the new case and that it fails for the intended reason against the old behaviour. Avoid arbitrary delays, shared state, broad snapshots, or expectations calculated by the implementation under test. Investigate unexpected failures before changing assertions.
+
 ### Frontend
 
 Use `test()` to declare tests. Choose a concise, descriptive name that communicates the behaviour being verified and the expected outcome. The name should make sense when read in isolation in a test report.
@@ -56,7 +60,7 @@ Use the Node environment for logic that needs no DOM or Nuxt auto-imports. In th
 
 Use `~/` imports for application code. The two discovery patterns live in `vitest.config.ts`. Keep them in sync with the test directories included by the Nuxt TypeScript projects and ESLint. A new test file should appear under exactly one project in the test output.
 
-Vitest uses `Europe/London` so summer dates can expose accidental UTC conversions.
+Frontend Vitest projects use `Europe/London` so summer dates can expose accidental UTC conversions.
 
 For component tests, mount the real component, stub the generated commands, and check what the user sees. See the [account deletion tests](../tests/nuxt/delete-account.test.ts) for an example.
 
@@ -81,3 +85,20 @@ Reserve desktop tests for risks that cross layers, such as a saved balance survi
 Follow [the balance journeys](../tests/e2e/balances.test.ts). Call `createDesktop()` inside each test. Each call to the returned function launches a fresh process with that test's profile. Drive visible controls, wait for observable results, and use synthetic data. Keep IPC and SQLite real. The harness closes the session and removes the profile. On failure, look in `.cache/e2e/failures/` for a screenshot if the WebView was available.
 
 The [Tauri overlay](../src-tauri/tauri.e2e.conf.json5) packages a separate Nuxt build with analytics and updates disabled. The `e2e` Cargo feature enables a loopback WebDriver only for a debug build with the test identifier, a generated run ID, and an explicit port. Keep `@wdio/tauri-service` and `tauri-plugin-wdio-webdriver` pinned together. Ordinary builds never need the driver.
+
+## Reading coverage
+
+- `bun run coverage:frontend` runs both frontend projects and writes `coverage/index.html`. V8 measures TypeScript and Vue files under `app/`, including unimported files. Generated code, declarations, and tooling are excluded.
+- `bun run coverage:rust` prints a per-file report for the current platform. Add `--html` to generate `src-tauri/target/llvm-cov/html/index.html`. It includes the app and development binaries. Inline test bodies also count, so check the source when interpreting a high percentage.
+- `bun run coverage` runs both. Desktop journeys and the releases worker have their own processes and contribute to neither report.
+
+Only Rust coverage needs additional tools. Install them from the repository root with the pinned Rust toolchain.
+
+```sh
+rustup component add llvm-tools-preview
+cargo install cargo-llvm-cov --version 0.9.4 --locked
+```
+
+PR job summaries show frontend and Linux Rust line coverage separately. Use the uncovered lines to find missing cases, especially around data loss, stale reads, or failed writes. A line can execute without any assertion checking its result. Compare like platforms and suites. There is no percentage gate.
+
+When changing the setup, keep the Vitest coverage provider aligned with Vitest, the Cargo targets and features aligned between `test:rust` and `coverage:rust`, and the coverage tool version aligned with [CI](../.github/workflows/ci.yml).

@@ -5,7 +5,8 @@ export default eslintConfig(
   // General
   {
     gitignore: {
-      recursive: true
+      // Cargo and Vitest replace these directories while parallel checks run.
+      recursive: { skipDirs: ["target", "coverage"] }
     },
     ignores: [
       "**/src-tauri/**",
