@@ -1,7 +1,7 @@
-use sqlx::{
-    SqlitePool,
-    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
-};
+mod common;
+
+use common::in_memory_pool;
+use sqlx::SqlitePool;
 
 const SEED_ACCOUNTS: &str = "
     INSERT INTO institutions (id, name) VALUES (1, 'Test Bank'), (2, 'Other Bank');
@@ -12,18 +12,6 @@ const SEED_ACCOUNTS: &str = "
     INSERT INTO account_balance_snapshots (account_id, balance_date, balance_minor)
     VALUES (1, '2026-01-01', 10000), (2, '2026-01-01', 20000);
 ";
-
-async fn in_memory_pool() -> SqlitePool {
-    SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect_with(
-            SqliteConnectOptions::new()
-                .filename(":memory:")
-                .foreign_keys(true),
-        )
-        .await
-        .expect("connect to in-memory SQLite database")
-}
 
 async fn seeded_pool() -> SqlitePool {
     let pool = in_memory_pool().await;

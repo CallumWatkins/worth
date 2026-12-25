@@ -9,7 +9,8 @@ Install dependencies with `bun install --frozen-lockfile` and fetch release tags
 | Behaviour | Where to add a test | Run |
 | --- | --- | --- |
 | Frontend logic and repository scripts | `app/scripts/*.test.mjs` | `bun run test:scripts` |
-| Rust domain rules, commands, and queries | A `#[cfg(test)]` module beside the implementation in `src-tauri/src/` | `bun run test:rust` |
+| Rust domain rules and parsing | A `#[cfg(test)]` module beside the implementation in `src-tauri/src/` | `bun run test:rust` |
+| Commands and database queries | `src-tauri/src/api/tests/` or `src-tauri/src/db/tests/` | `bun run test:rust` |
 | Database schema and upgrades | `src-tauri/tests/` | `bun run test:rust` |
 | Release metadata and compiled worker routes | `workers/releases/src/` and `workers/releases/tests/` | `bun run test:releases-worker` |
 
@@ -36,3 +37,7 @@ Pass part of a test name to Cargo for a focused run, for example `bun run test:r
 Choose the smallest suite that can reproduce the failure. Read the [domain rules](architecture/domain-model.md) and nearby tests first. Name the behaviour, give it a small concrete example, and derive the expected result independently. For a regression, reproduce the failure before making the fix.
 
 Use synthetic data, fixed dates, and a fresh database for each scenario. Never run tests against a personal or development database. Check the resulting records or user-visible state and verify what remains unchanged after an error.
+
+Rust app tests use `db::test_pool().await` for in-memory SQLite with foreign keys and all migrations applied. Reuse account and snapshot fixtures from `api/tests/mod.rs`. Add a feature module to the corresponding `tests/mod.rs` when a suite grows. Keep tests that need private code inside the crate. Importing a source file into an integration test with `#[path]` also runs its own tests again.
+
+Schema tests in `src-tauri/tests/` start with `common::in_memory_pool().await` and choose their own migrations. The release upgrade test requires a local stable tag and fails with a recovery step if none is available.
