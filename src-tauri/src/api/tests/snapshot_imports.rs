@@ -29,6 +29,39 @@ async fn a_snapshot_added_after_preview_cannot_be_overwritten_without_confirmati
 }
 
 #[tokio::test]
+async fn a_failed_import_write_rolls_back_an_earlier_overwrite() {
+    let pool = test_pool().await;
+    let account = create_account(&pool).await;
+    let first = date(2026, 1, 8);
+    insert_snapshot(&pool, account, first, 100).await;
+
+    // Fail only after the existing balance has changed inside the transaction.
+    sqlx::query(
+        "CREATE TRIGGER fail_second_write BEFORE INSERT ON account_balance_snapshots
+         WHEN NEW.balance_date = '2026-01-09' AND EXISTS (
+             SELECT 1 FROM account_balance_snapshots
+             WHERE account_id = NEW.account_id AND balance_date = '2026-01-08' AND balance_minor = 200
+         )
+         BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let result = account_snapshot_import_commit_with_today(
+        &pool,
+        account,
+        csv_input("date,balance\n2026-01-08,2.00\n2026-01-09,3.00\n"),
+        import_options("overwrite", "include", "keep_last", true),
+        date(2026, 1, 9),
+    )
+    .await;
+
+    assert_matches!(result, Err(ApiError::Db));
+    assert_eq!(snapshot_balances(&pool, account).await, [(first, 100)]);
+}
+
+#[tokio::test]
 async fn account_snapshot_import_commit_returns_not_found_for_missing_account() {
     let pool = test_pool().await;
 

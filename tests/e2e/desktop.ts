@@ -1,4 +1,3 @@
-import type { Browser } from "webdriverio";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
@@ -39,7 +38,7 @@ export async function createDesktop() {
     onTestFinished(async () => rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 150 }));
   }
 
-  return async function openWorth(scenario: (browser: Browser) => Promise<void>) {
+  return async function openWorth(scenario: (browser: WebdriverIO.Browser) => Promise<void>) {
     const capabilities = createTauriCapabilities(binary, { driverProvider: "embedded", startTimeout: 20_000 });
     const browser = await startWdioSession(capabilities, { env, embeddedPort: await getPort() });
     // A Vitest timeout can run cleanup hooks while a driver command is still pending.
