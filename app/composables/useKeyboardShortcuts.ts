@@ -1,95 +1,58 @@
-import type { ComputedRef, Ref } from "vue";
+import type { ComputedRef } from "vue";
 
 export interface KeyboardShortcutDefinition {
   label: string
   combos: string[][]
-  handler?: () => void | Promise<void>
+  handler: () => void | Promise<void>
   usingInput?: boolean | string
   enabledWhenShortcutsOpen?: boolean
   order?: number
 }
 
-export interface KeyboardShortcutDisplayItem {
-  label: string
-  combos: string[][]
-  order: number
-}
+const sources = new Set<ComputedRef<KeyboardShortcutDefinition[]>>();
 
-export interface KeyboardShortcutsState {
-  keyboardShortcutsOpen: Ref<boolean>
-  shortcuts: ComputedRef<KeyboardShortcutDisplayItem[]>
-}
-
-let nextKeyboardShortcutSourceId = 0;
-
-function getKeyboardShortcutSources() {
-  return useState<Record<string, KeyboardShortcutDisplayItem[]>>("keyboardShortcutSources", () => ({}));
-}
-
-function getKeyboardShortcutName(combo: string[]) {
-  return combo.map((key) => key.toLowerCase()).join("_");
-}
-
-export function useGlobalKeyboardShortcuts(definitions: (state: KeyboardShortcutsState) => KeyboardShortcutDefinition[]): KeyboardShortcutsState {
-  const keyboardShortcutsOpen = useState("keyboardShortcutsOpen", () => false);
-  const sources = getKeyboardShortcutSources();
-  const shortcuts = computed(() => {
-    return Object.values(sources.value)
-      .flat()
-      .sort((left, right) => left.order - right.order);
+function registerKeyboardShortcuts(available: ComputedRef<KeyboardShortcutDefinition[]>) {
+  sources.add(available);
+  onScopeDispose(() => {
+    sources.delete(available);
   });
 
-  const state = {
-    keyboardShortcutsOpen,
-    shortcuts
-  };
-
-  registerKeyboardShortcuts(
-    `shortcuts:${++nextKeyboardShortcutSourceId}`,
-    typeof definitions === "function" ? definitions(state) : definitions
-  );
-
-  return state;
+  const bindings = computed(() => {
+    const byKey: Record<string, KeyboardShortcutDefinition> = {};
+    for (const shortcut of available.value) {
+      for (const combo of shortcut.combos) {
+        byKey[combo.join("_").toLowerCase()] = shortcut;
+      }
+    }
+    return byKey;
+  });
+  defineShortcuts(bindings);
 }
 
-function registerKeyboardShortcuts(source: string, definitions: KeyboardShortcutDefinition[]) {
-  const sources = getKeyboardShortcutSources();
-  const keyboardShortcutsOpen = useState("keyboardShortcutsOpen", () => false);
-  sources.value = {
-    ...sources.value,
-    [source]: definitions.map(({ label, combos, order = 0 }) => ({ label, combos, order }))
-  };
+export function useGlobalKeyboardShortcuts(definitions: (toggleHelp: () => void) => KeyboardShortcutDefinition[]) {
+  const keyboardShortcutsOpen = ref(false);
+  const shortcuts = shallowRef<Pick<KeyboardShortcutDefinition, "label" | "combos">[]>([]);
 
-  const shortcutConfig = Object.fromEntries(
-    definitions
-      .filter((shortcut) => shortcut.handler != null)
-      .flatMap((shortcut) => shortcut.combos.map((combo) => {
-        const config: { handler: () => void | Promise<void>, usingInput?: boolean | string } = {
-          handler: async () => {
-            if (keyboardShortcutsOpen.value && !shortcut.enabledWhenShortcutsOpen) return;
-            await shortcut.handler!();
-          }
-        };
+  function toggleHelp() {
+    if (!keyboardShortcutsOpen.value) {
+      // Capture the available shortcuts before opening help disables page actions.
+      shortcuts.value = [...sources]
+        .flatMap((source) => source.value)
+        .sort((a, b) => (a.order ?? 100) - (b.order ?? 100))
+        .map(({ label, combos }) => ({ label, combos }));
+    }
+    keyboardShortcutsOpen.value = !keyboardShortcutsOpen.value;
+  }
 
-        if (shortcut.usingInput != null) {
-          config.usingInput = shortcut.usingInput;
-        }
+  const actions = definitions(toggleHelp).map((shortcut) => ({ order: 0, ...shortcut }));
+  registerKeyboardShortcuts(computed(() => keyboardShortcutsOpen.value
+    ? actions.filter((action) => action.enabledWhenShortcutsOpen)
+    : actions));
 
-        return [getKeyboardShortcutName(combo), config];
-      }))
-  );
-
-  defineShortcuts(shortcutConfig);
-
-  onUnmounted(() => {
-    const { [source]: _removed, ...rest } = sources.value;
-    sources.value = rest;
-  });
+  return { keyboardShortcutsOpen, shortcuts };
 }
 
 export function useContextualKeyboardShortcuts(definitions: KeyboardShortcutDefinition[]) {
-  useGlobalKeyboardShortcuts(() => definitions.map((shortcut) => ({
-    ...shortcut,
-    order: shortcut.order ?? 100
-  })));
+  const { hasOpenLayers } = useNavigationLayers();
+  registerKeyboardShortcuts(computed(() => isConfirmDialogOpen.value || hasOpenLayers() ? [] : definitions));
 }

@@ -2,6 +2,7 @@
   <UModal
     v-model:open="keyboardShortcutsOpen"
     title="Keyboard shortcuts"
+    :ui="{ overlay: 'z-10', content: 'z-20' }"
   >
     <template #body>
       <div class="divide-y divide-default">
@@ -38,15 +39,13 @@
 </template>
 
 <script lang="ts" setup>
-const { keyboardShortcutsOpen, shortcuts } = useGlobalKeyboardShortcuts(({ keyboardShortcutsOpen }) => [
+const { keyboardShortcutsOpen, shortcuts } = useGlobalKeyboardShortcuts((toggleHelp) => [
   {
     label: "Show keyboard shortcuts",
     combos: [["meta", "/"], ["?"]],
     order: 10,
     enabledWhenShortcutsOpen: true,
-    handler: () => {
-      keyboardShortcutsOpen.value = !keyboardShortcutsOpen.value;
-    }
+    handler: toggleHelp
   },
   {
     label: "Open settings",
