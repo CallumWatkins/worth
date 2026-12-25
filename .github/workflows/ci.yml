@@ -270,8 +270,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Include both parents of the PR merge commit.
-          fetch-depth: 2
+          # Stacked PRs can place the base commit behind additional merge commits.
+          fetch-depth: 0
 
       - name: Compare the app version with the PR base
         id: version
