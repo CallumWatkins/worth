@@ -2,6 +2,9 @@ import { fileURLToPath } from "node:url";
 import { defineVitestProject } from "@nuxt/test-utils/config";
 import { defineConfig } from "vitest/config";
 
+// Exercise both GMT and BST, including on CI hosts running in UTC.
+process.env.TZ = "Europe/London";
+
 export default defineConfig({
   test: {
     projects: [
