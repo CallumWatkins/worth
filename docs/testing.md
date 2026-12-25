@@ -8,13 +8,22 @@ Install dependencies with `bun install --frozen-lockfile` and fetch release tags
 
 | Behaviour | Where to add a test | Run |
 | --- | --- | --- |
-| Frontend logic and repository scripts | `app/scripts/*.test.mjs` | `bun run test:scripts` |
+| TypeScript logic, generated validators, and utilities | `tests/unit/**/*.test.ts` | `bun run test:unit` |
+| DOM behaviour, Nuxt composables, and Vue components | `tests/nuxt/**/*.test.ts` | `bun run test:nuxt` |
+| Repository tooling | `app/scripts/*.test.mjs` | `bun run test:scripts` |
 | Rust domain rules and parsing | A `#[cfg(test)]` module beside the implementation in `src-tauri/src/` | `bun run test:rust` |
 | Commands and database queries | `src-tauri/src/api/tests/` or `src-tauri/src/db/tests/` | `bun run test:rust` |
 | Database schema and upgrades | `src-tauri/tests/` | `bun run test:rust` |
 | Release metadata and compiled worker routes | `workers/releases/src/` and `workers/releases/tests/` | `bun run test:releases-worker` |
 
-Pass part of a test name to Cargo for a focused run, for example `bun run test:rust dashboard`.
+`bun run test:frontend` runs both Vitest projects once. Use `bun run test:watch` during development. Vitest filters by file path, or by test name with `-t`. Cargo filters by test name.
+
+```sh
+bun run test:unit balance-smoothing
+bun run test:unit history-navigation -t "repeated presses"
+bun run test:nuxt window-snap
+bun run test:rust dashboard
+```
 
 `bun run test:all` includes the [releases worker](../workers/releases/README.md#tests), which needs `rustup target add wasm32-unknown-unknown`. Its local Wrangler build can download build tools.
 
@@ -37,6 +46,16 @@ Pass part of a test name to Cargo for a focused run, for example `bun run test:r
 Choose the smallest suite that can reproduce the failure. Read the [domain rules](architecture/domain-model.md) and nearby tests first. Name the behaviour, give it a small concrete example, and derive the expected result independently. For a regression, reproduce the failure before making the fix.
 
 Use synthetic data, fixed dates, and a fresh database for each scenario. Never run tests against a personal or development database. Check the resulting records or user-visible state and verify what remains unchanged after an error.
+
+### Frontend
+
+Use `test()` to declare tests. Choose a concise, descriptive name that communicates the behaviour being verified and the expected outcome. The name should make sense when read in isolation in a test report.
+
+Use the Node environment for logic that needs no DOM or Nuxt auto-imports. In the Nuxt project, [Nuxt Test Utils](https://nuxt.com/docs/4.x/getting-started/testing) boots Worth's plugins with a simulated DOM. `tests/nuxt/setup.ts` replaces analytics and supplies the Tauri responses needed at startup. Keep feature responses local to each test. Simulated geometry only checks how code reacts to the supplied measurements.
+
+Use `~/` imports for application code. The two discovery patterns live in `vitest.config.ts`. Keep them in sync with the test directories included by the Nuxt TypeScript projects and ESLint. A new test file should appear under exactly one project in the test output.
+
+### Rust
 
 Rust app tests use `db::test_pool().await` for in-memory SQLite with foreign keys and all migrations applied. Reuse account and snapshot fixtures from `api/tests/mod.rs`. Add a feature module to the corresponding `tests/mod.rs` when a suite grows. Keep tests that need private code inside the crate. Importing a source file into an integration test with `#[path]` also runs its own tests again.
 

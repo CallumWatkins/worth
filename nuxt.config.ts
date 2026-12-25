@@ -47,7 +47,11 @@ export default defineNuxtConfig({
   ssr: false,
   spaLoadingTemplate: "spa-loading-template.html",
   typescript: {
+    nodeTsConfig: {
+      include: ["../vitest.config.ts"]
+    },
     tsConfig: {
+      include: ["../tests/unit/**/*.ts"],
       compilerOptions: {
         target: "ES2025",
         lib: ["ES2025", "DOM", "WebWorker"]

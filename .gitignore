@@ -16,6 +16,7 @@ dist-ssr
 .output
 .data
 .nuxt
+.nuxtrc
 .nitro
 .cache
 plans/

@@ -76,8 +76,11 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
-      - name: Run Node tests
+      - name: Test repository scripts
         run: bun run test:scripts
+
+      - name: Test frontend
+        run: bun run test:frontend
 
   ts-lint:
     name: TypeScript and Vue lint

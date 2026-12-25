@@ -13,8 +13,13 @@ export default eslintConfig(
       "**/*.md"
     ],
     typescript: {
-      filesTypeAware: ["app/**/*.{ts,tsx,vue}"],
+      filesTypeAware: ["app/**/*.{ts,tsx,vue}", "tests/**/*.ts", "vitest.config.ts"],
       tsconfigPath: "tsconfig.json"
+    },
+    test: {
+      overrides: {
+        "test/consistent-test-it": ["error", { fn: "test", withinDescribe: "test" }]
+      }
     },
     vue: true,
     stylistic: {
