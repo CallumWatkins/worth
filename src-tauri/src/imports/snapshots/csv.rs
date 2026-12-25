@@ -214,7 +214,7 @@ fn parse_csv(
                 "Could not read the column names in the first row of the CSV file.",
             )]
         })?;
-        normalize_headers(headers.iter().collect())
+        normalize_headers(headers)
     } else {
         Vec::new()
     };
@@ -275,23 +275,37 @@ fn parse_csv(
     })
 }
 
-fn normalize_headers(headers: Vec<&str>) -> Vec<String> {
-    let mut seen = HashMap::<String, usize>::new();
+fn normalize_headers(headers: &csv::StringRecord) -> Vec<String> {
+    // Reserve explicit names before filling blanks or numbering duplicates.
+    let mut first_column = HashMap::new();
+    for (index, header) in headers.iter().enumerate() {
+        first_column.entry(header).or_insert(index);
+    }
+
+    let mut suffixes = HashMap::<String, usize>::new();
     headers
-        .into_iter()
+        .iter()
         .enumerate()
         .map(|(index, header)| {
-            let base = if header.trim().is_empty() {
+            let base = if header.is_empty() {
                 format!("Column {}", index + 1)
             } else {
-                header.trim().to_string()
+                header.to_string()
             };
-            let count = seen.entry(base.clone()).or_insert(0);
-            *count += 1;
-            if *count == 1 {
-                base
-            } else {
-                format!("{base} ({count})")
+            if first_column
+                .get(base.as_str())
+                .is_none_or(|&first| first == index)
+            {
+                return base;
+            }
+
+            let suffix = suffixes.entry(base.clone()).or_insert(1);
+            loop {
+                *suffix += 1;
+                let name = format!("{base} ({suffix})");
+                if !first_column.contains_key(name.as_str()) {
+                    return name;
+                }
             }
         })
         .collect()
@@ -587,14 +601,16 @@ fn parse_date(
     timestamp_missing_timezone_policy: CsvSnapshotImportMissingTimezonePolicy,
     timestamp_missing_timezone: &str,
 ) -> Option<NaiveDate> {
-    let pattern = match format {
-        CsvSnapshotImportDateFormat::YyyyMmDd => "%Y-%m-%d",
-        CsvSnapshotImportDateFormat::DdMmYyyySlash => "%d/%m/%Y",
-        CsvSnapshotImportDateFormat::DdMmYySlash => "%d/%m/%y",
-        CsvSnapshotImportDateFormat::MmDdYyyySlash => "%m/%d/%Y",
-        CsvSnapshotImportDateFormat::MmDdYySlash => "%m/%d/%y",
-        CsvSnapshotImportDateFormat::DdMmYyyyDash => "%d-%m-%Y",
-        CsvSnapshotImportDateFormat::YyyyMmDdSlash => "%Y/%m/%d",
+    let raw = raw.trim();
+    let mut fields = raw.splitn(3, ['-', '/']);
+    let (pattern, year, year_len) = match format {
+        CsvSnapshotImportDateFormat::YyyyMmDd => ("%Y-%m-%d", fields.next()?, 4),
+        CsvSnapshotImportDateFormat::DdMmYyyySlash => ("%d/%m/%Y", fields.last()?, 4),
+        CsvSnapshotImportDateFormat::DdMmYySlash => ("%d/%m/%y", fields.last()?, 2),
+        CsvSnapshotImportDateFormat::MmDdYyyySlash => ("%m/%d/%Y", fields.last()?, 4),
+        CsvSnapshotImportDateFormat::MmDdYySlash => ("%m/%d/%y", fields.last()?, 2),
+        CsvSnapshotImportDateFormat::DdMmYyyyDash => ("%d-%m-%Y", fields.last()?, 4),
+        CsvSnapshotImportDateFormat::YyyyMmDdSlash => ("%Y/%m/%d", fields.next()?, 4),
         CsvSnapshotImportDateFormat::Iso8601DateTime => {
             return parse_iso_8601_date_time_date(
                 raw,
@@ -604,7 +620,12 @@ fn parse_date(
             );
         }
     };
-    NaiveDate::parse_from_str(raw.trim(), pattern).ok()
+
+    // Chrono accepts shorter years, so 31/01/26 can otherwise become 31 January 0026.
+    if year.len() != year_len || !year.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    NaiveDate::parse_from_str(raw, pattern).ok()
 }
 
 fn parse_iso_8601_date_time_date(

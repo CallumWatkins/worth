@@ -73,6 +73,84 @@ test("requires confirmation and only authorises overwrites for conflicting dates
   ] });
 });
 
+async function openFormWithConfirmedOverwrite() {
+  const create = vi.spyOn(commands, "accountSnapshotsCreate").mockResolvedValue({ status: "ok", data: null });
+  const { form } = await openForm([
+    { id: 1, date: "2025-01-01", balance_minor: 100, created_at: new Date("2025-01-01") },
+    { id: 2, date: "2025-01-02", balance_minor: 200, created_at: new Date("2025-01-02") }
+  ]);
+  form.onRowDateUpdate(0, parseDate("2025-01-01"));
+  form.onRowAmountUpdate(0, 3);
+  expect(form.hasOverwriteConflicts.value).toBe(true);
+  form.overwriteExistingConfirmed.value = true;
+  await nextTick();
+  return { form, create };
+}
+
+test("does not carry overwrite consent into a new batch after removing every row", async () => {
+  const { form, create } = await openFormWithConfirmedOverwrite();
+  form.removeRow(0);
+  await nextTick();
+  expect(form.hasOverwriteConflicts.value).toBe(false);
+  form.onRowDateUpdate(0, parseDate("2025-01-02"));
+  form.onRowAmountUpdate(0, 4);
+  await nextTick();
+  await form.onSubmit();
+
+  expect(create).not.toHaveBeenCalled();
+  expect(form.overwriteConfirmationError.value).toBe("Confirm overwrite to continue");
+});
+
+test("switching to a different conflicting date requires fresh confirmation", async () => {
+  const { form, create } = await openFormWithConfirmedOverwrite();
+  form.onRowDateUpdate(0, parseDate("2025-01-02"));
+  await form.onSubmit();
+
+  expect(create).not.toHaveBeenCalled();
+  expect(form.overwriteConfirmationError.value).toBe("Confirm overwrite to continue");
+});
+
+test("a second conflicting date requires confirmation once its row is active", async () => {
+  const { form, create } = await openFormWithConfirmedOverwrite();
+  form.addRow(0);
+  expect(form.overwriteExistingConfirmed.value).toBe(true);
+
+  form.onRowAmountUpdate(1, 4);
+  await form.onSubmit();
+
+  expect(create).not.toHaveBeenCalled();
+  expect(form.overwriteConfirmationError.value).toBe("Confirm overwrite to continue");
+});
+
+test("removing a conflicting date preserves confirmation for the remaining overwrite", async () => {
+  const { form, create } = await openFormWithConfirmedOverwrite();
+  form.addRow(0);
+  form.onRowAmountUpdate(1, 4);
+  form.overwriteExistingConfirmed.value = true;
+
+  form.removeRow(1);
+  await form.onSubmit();
+
+  expect(create).toHaveBeenCalledExactlyOnceWith(42, { snapshots: [
+    { date: "2025-01-01", balance_minor: 300, overwrite_existing: true }
+  ] });
+});
+
+test("editing a balance and adding a non-conflicting date preserve confirmation", async () => {
+  const { form, create } = await openFormWithConfirmedOverwrite();
+  form.onRowAmountUpdate(0, 5);
+  form.addRow(0);
+  form.onRowDateUpdate(1, parseDate("2025-01-03"));
+  form.onRowAmountUpdate(1, 6);
+  await nextTick();
+  await form.onSubmit();
+
+  expect(create).toHaveBeenCalledExactlyOnceWith(42, { snapshots: [
+    { date: "2025-01-01", balance_minor: 500, overwrite_existing: true },
+    { date: "2025-01-03", balance_minor: 600, overwrite_existing: false }
+  ] });
+});
+
 test.each([
   ["2025-01-02", "Duplicate date"],
   ["2025-01-01", "Snapshots must stay in ascending date order"]

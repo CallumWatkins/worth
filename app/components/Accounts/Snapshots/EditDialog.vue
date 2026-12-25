@@ -270,6 +270,10 @@ watch(() => props.snapshotId, () => {
   hydrateFromSnapshot();
 });
 
+watch(() => state.date, () => {
+  state.overwriteExisting = false;
+}, { flush: "sync" });
+
 async function onSubmit() {
   const startedAt = performance.now();
   amountTouched.value = true;

@@ -76,6 +76,9 @@ export function useSnapshotsAddForm(params: UseSnapshotsAddFormParams) {
     return hasCustomDate || effectiveAmount(last) != null ? count : count - 1;
   });
 
+  const rowConflicts = computed(() => rows.value.slice(0, activeRowCount.value)
+    .map((row) => existingByDate.value.get(row.date) ?? null));
+
   const rowStates = computed<SnapshotRowState[]>(() => {
     // Compute validation and deltas as if valid staged rows were merged into
     // existing snapshots in date order.
@@ -114,7 +117,7 @@ export function useSnapshotsAddForm(params: UseSnapshotsAddFormParams) {
 
       const amountValue = effectiveAmount(row);
       const amountMinor = convertCurrencyMajorAmountToMinorUnits(amountValue);
-      const conflictExisting = !isActive || row.date === "" ? null : (existingByDate.value.get(row.date) || null);
+      const conflictExisting = rowConflicts.value[index] ?? null;
 
       while (
         row.date !== ""
@@ -163,9 +166,16 @@ export function useSnapshotsAddForm(params: UseSnapshotsAddFormParams) {
     });
   });
 
-  const hasOverwriteConflicts = computed(() => {
-    return rowStates.value.slice(0, activeRowCount.value).some((row) => row.conflictExisting != null);
+  const conflictingDates = computed(() => {
+    return new Set(rowConflicts.value.flatMap((snapshot) => snapshot == null ? [] : [snapshot.date]));
   });
+  const hasOverwriteConflicts = computed(() => conflictingDates.value.size > 0);
+
+  watch(conflictingDates, (dates, previous) => {
+    if (dates.isSubsetOf(previous)) return;
+    overwriteExistingConfirmed.value = false;
+    overwriteConfirmationTouched.value = false;
+  }, { flush: "sync" });
 
   const overwriteConfirmationError = computed(() => {
     if (!hasOverwriteConflicts.value || overwriteExistingConfirmed.value || !overwriteConfirmationTouched.value) return null;

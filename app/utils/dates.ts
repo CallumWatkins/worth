@@ -1,17 +1,12 @@
-import { parseDate } from "@internationalized/date";
+import { parseDate, today } from "@internationalized/date";
 
 export function getTodayCalendarDateIsoString() {
-  const now = new Date();
-  const year = String(now.getFullYear());
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  const timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return today(timeZone).toString();
 }
 
 export function addDaysToCalendarDateIsoString(isoDate: string, days: number) {
-  const [year, month, day] = isoDate.split("-").map((part) => Number.parseInt(part, 10));
-  const nextDate = new Date(Date.UTC(year!, month! - 1, day! + days));
-  return nextDate.toISOString().slice(0, 10);
+  return parseDate(isoDate).add({ days }).toString();
 }
 
 export function getCalendarDateModelValueFromIsoString(isoDate: string) {
@@ -27,15 +22,11 @@ export function getDateObjectFromCalendarDateIsoString(isoDate: string | null | 
 }
 
 export function getUtcMillisecondsFromCalendarDateIsoString(isoDate: string) {
-  const parts = isoDate.split("-");
-  if (parts.length !== 3) return Number.NaN;
+  const ms = Date.parse(`${isoDate}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return Number.NaN;
 
-  const year = Number.parseInt(parts[0]!, 10);
-  const month = Number.parseInt(parts[1]!, 10);
-  const day = Number.parseInt(parts[2]!, 10);
-
-  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return Number.NaN;
-  return Date.UTC(year, month - 1, day);
+  // Date.parse can turn 29 February 2025 into 1 March 2025.
+  return getCalendarDateIsoStringFromUtcMilliseconds(ms) === isoDate ? ms : Number.NaN;
 }
 
 export function getCalendarDateIsoStringFromUtcMilliseconds(ms: number) {
