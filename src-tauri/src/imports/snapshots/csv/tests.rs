@@ -55,10 +55,46 @@ fn an_existing_header_matching_a_generated_suffix_still_selects_the_right_balanc
         candidates(&input, &options).unwrap()[0].balance_minor
     };
 
+    assert_eq!(inspection.columns[1].name, "balance");
+    assert_eq!(balance_from(1), Some(100));
+    assert_eq!(inspection.columns[2].name, "balance (3)");
     assert_eq!(inspection.columns[2].sample_values, ["2.00"]);
     assert_eq!(balance_from(2), Some(200));
+    assert_eq!(inspection.columns[3].name, "balance (2)");
     assert_eq!(inspection.columns[3].sample_values, ["3.00"]);
     assert_eq!(balance_from(3), Some(300));
+}
+
+#[test]
+fn duplicate_headers_skip_reserved_suffixes_in_any_position() {
+    let inspection = inspect(&source(
+        "Date (2),Date,Date,Date, Date (4) \n2026-01-01,2026-01-02,2026-01-03,2026-01-04,2026-01-05\n",
+        true,
+    ))
+    .unwrap();
+
+    let names = inspection
+        .columns
+        .iter()
+        .map(|column| column.name.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        names,
+        ["Date (2)", "Date", "Date (3)", "Date (5)", "Date (4)"]
+    );
+}
+
+#[test]
+fn a_blank_header_does_not_take_an_explicit_column_name() {
+    let inspection = inspect(&source(
+        "date,,Column 2,Column 2 (2)\n2026-01-09,1.00,2.00,3.00\n",
+        true,
+    ))
+    .unwrap();
+
+    assert_eq!(inspection.columns[1].name, "Column 2 (3)");
+    assert_eq!(inspection.columns[2].name, "Column 2");
+    assert_eq!(inspection.columns[3].name, "Column 2 (2)");
 }
 
 #[test]

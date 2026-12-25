@@ -214,7 +214,7 @@ fn parse_csv(
                 "Could not read the column names in the first row of the CSV file.",
             )]
         })?;
-        normalize_headers(headers.iter().collect())
+        normalize_headers(headers)
     } else {
         Vec::new()
     };
@@ -275,23 +275,37 @@ fn parse_csv(
     })
 }
 
-fn normalize_headers(headers: Vec<&str>) -> Vec<String> {
-    let mut seen = HashMap::<String, usize>::new();
+fn normalize_headers(headers: &csv::StringRecord) -> Vec<String> {
+    // Reserve explicit names before filling blanks or numbering duplicates.
+    let mut first_column = HashMap::new();
+    for (index, header) in headers.iter().enumerate() {
+        first_column.entry(header).or_insert(index);
+    }
+
+    let mut suffixes = HashMap::<String, usize>::new();
     headers
-        .into_iter()
+        .iter()
         .enumerate()
         .map(|(index, header)| {
-            let base = if header.trim().is_empty() {
+            let base = if header.is_empty() {
                 format!("Column {}", index + 1)
             } else {
-                header.trim().to_string()
+                header.to_string()
             };
-            let count = seen.entry(base.clone()).or_insert(0);
-            *count += 1;
-            if *count == 1 {
-                base
-            } else {
-                format!("{base} ({count})")
+            if first_column
+                .get(base.as_str())
+                .is_none_or(|&first| first == index)
+            {
+                return base;
+            }
+
+            let suffix = suffixes.entry(base.clone()).or_insert(1);
+            loop {
+                *suffix += 1;
+                let name = format!("{base} ({suffix})");
+                if !first_column.contains_key(name.as_str()) {
+                    return name;
+                }
             }
         })
         .collect()
