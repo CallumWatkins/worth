@@ -315,10 +315,43 @@ fn parse_amount_minor_rejects_misplaced_punctuation() {
 }
 
 #[test]
-fn a_four_digit_year_format_rejects_a_two_digit_year() {
+fn parse_date_rejects_years_with_the_wrong_number_of_digits() {
+    use CsvSnapshotImportDateFormat as Format;
+
+    for (raw, format) in [
+        ("31/01/26", Format::DdMmYyyySlash),
+        ("31/01/+026", Format::DdMmYyyySlash),
+        ("01/31/26", Format::MmDdYyyySlash),
+        ("31-01-26", Format::DdMmYyyyDash),
+        ("26-01-31", Format::YyyyMmDd),
+        ("26/01/31", Format::YyyyMmDdSlash),
+        ("31/01/6", Format::DdMmYySlash),
+        ("01/31/6", Format::MmDdYySlash),
+        ("31/01/2026", Format::DdMmYySlash),
+    ] {
+        assert_eq!(parse_plain_date(raw, format), None, "{raw} as {format:?}");
+    }
+}
+
+#[test]
+fn parse_date_preserves_an_explicitly_zero_padded_year() {
     assert_eq!(
-        parse_plain_date("31/01/26", CsvSnapshotImportDateFormat::DdMmYyyySlash),
-        None
+        parse_plain_date("31/01/0026", CsvSnapshotImportDateFormat::DdMmYyyySlash),
+        Some(NaiveDate::from_ymd_opt(26, 1, 31).unwrap())
+    );
+}
+
+#[test]
+fn parse_date_allows_single_digit_days_and_months() {
+    let expected = Some(NaiveDate::from_ymd_opt(2026, 1, 9).unwrap());
+
+    assert_eq!(
+        parse_plain_date("9/1/26", CsvSnapshotImportDateFormat::DdMmYySlash),
+        expected
+    );
+    assert_eq!(
+        parse_plain_date("2026-1-9", CsvSnapshotImportDateFormat::YyyyMmDd),
+        expected
     );
 }
 

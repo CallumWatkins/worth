@@ -601,14 +601,16 @@ fn parse_date(
     timestamp_missing_timezone_policy: CsvSnapshotImportMissingTimezonePolicy,
     timestamp_missing_timezone: &str,
 ) -> Option<NaiveDate> {
-    let pattern = match format {
-        CsvSnapshotImportDateFormat::YyyyMmDd => "%Y-%m-%d",
-        CsvSnapshotImportDateFormat::DdMmYyyySlash => "%d/%m/%Y",
-        CsvSnapshotImportDateFormat::DdMmYySlash => "%d/%m/%y",
-        CsvSnapshotImportDateFormat::MmDdYyyySlash => "%m/%d/%Y",
-        CsvSnapshotImportDateFormat::MmDdYySlash => "%m/%d/%y",
-        CsvSnapshotImportDateFormat::DdMmYyyyDash => "%d-%m-%Y",
-        CsvSnapshotImportDateFormat::YyyyMmDdSlash => "%Y/%m/%d",
+    let raw = raw.trim();
+    let mut fields = raw.splitn(3, ['-', '/']);
+    let (pattern, year, year_len) = match format {
+        CsvSnapshotImportDateFormat::YyyyMmDd => ("%Y-%m-%d", fields.next()?, 4),
+        CsvSnapshotImportDateFormat::DdMmYyyySlash => ("%d/%m/%Y", fields.last()?, 4),
+        CsvSnapshotImportDateFormat::DdMmYySlash => ("%d/%m/%y", fields.last()?, 2),
+        CsvSnapshotImportDateFormat::MmDdYyyySlash => ("%m/%d/%Y", fields.last()?, 4),
+        CsvSnapshotImportDateFormat::MmDdYySlash => ("%m/%d/%y", fields.last()?, 2),
+        CsvSnapshotImportDateFormat::DdMmYyyyDash => ("%d-%m-%Y", fields.last()?, 4),
+        CsvSnapshotImportDateFormat::YyyyMmDdSlash => ("%Y/%m/%d", fields.next()?, 4),
         CsvSnapshotImportDateFormat::Iso8601DateTime => {
             return parse_iso_8601_date_time_date(
                 raw,
@@ -618,7 +620,12 @@ fn parse_date(
             );
         }
     };
-    NaiveDate::parse_from_str(raw.trim(), pattern).ok()
+
+    // Chrono accepts shorter years, so 31/01/26 can otherwise become 31 January 0026.
+    if year.len() != year_len || !year.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    NaiveDate::parse_from_str(raw, pattern).ok()
 }
 
 fn parse_iso_8601_date_time_date(
