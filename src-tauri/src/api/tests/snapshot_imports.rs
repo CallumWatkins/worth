@@ -3,6 +3,32 @@ use serde_json::json;
 use std::assert_matches;
 
 #[tokio::test]
+async fn a_snapshot_added_after_preview_cannot_be_overwritten_without_confirmation() {
+    let pool = test_pool().await;
+    let account = create_account(&pool).await;
+    let today = date(2026, 1, 9);
+    let csv = csv_input("date,balance\n2026-01-09,2.00\n");
+    let options = import_options("overwrite", "include", "keep_last", false);
+    let preview = account_snapshot_import_preview_with_today(
+        &pool,
+        account,
+        csv.clone(),
+        options.clone(),
+        today,
+    )
+    .await
+    .unwrap();
+    assert_eq!(preview.rows[0].action, SnapshotImportPreviewAction::Create);
+
+    insert_snapshot(&pool, account, today, 500).await;
+    let result =
+        account_snapshot_import_commit_with_today(&pool, account, csv, options, today).await;
+
+    assert_validation_error(result, "import", "Confirm overwrite to continue");
+    assert_eq!(snapshot_balances(&pool, account).await, [(today, 500)]);
+}
+
+#[tokio::test]
 async fn account_snapshot_import_commit_returns_not_found_for_missing_account() {
     let pool = test_pool().await;
 

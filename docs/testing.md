@@ -59,4 +59,6 @@ Use `~/` imports for application code. The two discovery patterns live in `vites
 
 Rust app tests use `db::test_pool().await` for in-memory SQLite with foreign keys and all migrations applied. Reuse account and snapshot fixtures from `api/tests/mod.rs`. Add a feature module to the corresponding `tests/mod.rs` when a suite grows. Keep tests that need private code inside the crate. Importing a source file into an integration test with `#[path]` also runs its own tests again.
 
+For command logic, pass the pool and any date the result depends on into the function behind the Tauri command. For example, [the dashboard tests](../src-tauri/src/api/tests/dashboard.rs) supply a fixed `today` and verify daily totals from stored snapshots. Check rejected writes by reading the database afterwards.
+
 Schema tests in `src-tauri/tests/` start with `common::in_memory_pool().await` and choose their own migrations. The release upgrade test requires a local stable tag and fails with a recovery step if none is available.
