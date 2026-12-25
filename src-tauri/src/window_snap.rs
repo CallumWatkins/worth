@@ -449,8 +449,8 @@ mod tests {
                     WS_POPUP | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX,
                     -400,
                     -400,
-                    1400,
-                    900,
+                    1024,
+                    768,
                     ptr::null_mut(),
                     ptr::null_mut(),
                     ptr::null_mut(),
@@ -475,6 +475,9 @@ mod tests {
 
         unsafe {
             let parent = Parent::new();
+            // Windows can limit the requested window size to the desktop work area.
+            let mut client = RECT::default();
+            assert_ne!(GetClientRect(parent.0, &mut client), 0);
             let webview = CreateWindowExW(
                 0,
                 w!("STATIC"),
@@ -482,18 +485,19 @@ mod tests {
                 WS_CHILD | WS_VISIBLE,
                 0,
                 0,
-                1400,
-                900,
+                client.right,
+                client.bottom,
                 parent.0,
                 ptr::null_mut(),
                 ptr::null_mut(),
                 ptr::null(),
             );
             assert!(!webview.is_null());
+            let button_width = 46;
             let bounds = Bounds {
-                x: 1308,
+                x: client.right - 2 * button_width,
                 y: 0,
-                width: 46,
+                width: button_width,
                 height: 32,
             };
             position_target(parent.0, Some(bounds), Box::new(|_| {})).unwrap();

@@ -13,6 +13,7 @@ Setup instructions and common commands are in the root README and `AGENTS.md`.
 
 ## Policies and delivery
 
+- [Testing](testing.md) — how to run tests, choose a suite, and add coverage.
 - [Privacy and analytics](privacy-and-analytics.md) — local data boundaries, telemetry, error reporting, surveys, and network access.
 - [CI and repository rules](ci.md) — workflows, required checks, branch protection, and repository rulesets.
 - [Releases](releases.md) — versioning, signed tags, package builds, and publishing.

@@ -21,9 +21,9 @@ bunx wrangler dev --cwd workers/releases
 bun run test:releases-worker
 ```
 
-The command performs a Wrangler deployment dry run, then exercises the compiled
-Wasm worker through Wrangler's local test harness. Rust unit tests and the
-separate Wasm check and Clippy gates remain part of CI.
+Run from the repository root with the `wasm32-unknown-unknown` Rust target installed.
+The command runs the worker's Rust tests, performs a Wrangler deployment dry run,
+and exercises the compiled Wasm routes through Wrangler's local test harness.
 
 ## Deployment
 

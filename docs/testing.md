@@ -1,0 +1,38 @@
+# Testing
+
+Run **`bun run test`** from the repository root for the app. Keep the `run` in the command. `bun test` invokes Bun's built-in runner and misses the Rust suite.
+
+Install dependencies with `bun install --frozen-lockfile` and fetch release tags with `git fetch --tags` so the migration suite can build a released database.
+
+## Choose a suite
+
+| Behaviour | Where to add a test | Run |
+| --- | --- | --- |
+| Frontend logic and repository scripts | `app/scripts/*.test.mjs` | `bun run test:scripts` |
+| Rust domain rules, commands, and queries | A `#[cfg(test)]` module beside the implementation in `src-tauri/src/` | `bun run test:rust` |
+| Database schema and upgrades | `src-tauri/tests/` | `bun run test:rust` |
+| Release metadata and compiled worker routes | `workers/releases/src/` and `workers/releases/tests/` | `bun run test:releases-worker` |
+
+Pass part of a test name to Cargo for a focused run, for example `bun run test:rust dashboard`.
+
+`bun run test:all` includes the [releases worker](../workers/releases/README.md#tests), which needs `rustup target add wasm32-unknown-unknown`. Its local Wrangler build can download build tools.
+
+`bun run check:ci` adds linting, typechecking, and release checks to the app tests. `bun run check:all` only checks types and compilation. [PR checks](ci.md) exercise both Linux and Windows. Native window tests only run on Windows.
+
+## What makes a good test
+
+1. Tests should assert something meaningful. Be able to describe a plausible bug that each test would catch. Avoid assertions that would pass even if the behaviour were broken.
+2. Tests should verify observable behaviour. Avoid coupling tests to implementation details. Refactoring code without changing its behaviour should leave tests passing.
+3. Expected results should be derived independently. Use requirements, known examples or established invariants. Never reproduce the implementation's logic to calculate the expected result or assume the current output is correct.
+4. Every test should add value. Review existing tests before adding new ones. Prioritise meaningful scenarios, boundary conditions and failure cases. Avoid redundant tests written solely to increase coverage.
+5. Tests should be appropriately scoped. Choose the simplest test that can reliably detect the intended failure. Avoid mocking the behaviour or interactions that the test is supposed to verify.
+6. Tests should be focused and easy to understand. Each test should cover one logical scenario, have a descriptive name and make its setup, action and expected outcome obvious. Failures should clearly explain what went wrong.
+7. Tests should be independent and repeatable. Avoid dependencies on execution order, shared mutable state, uncontrolled randomness or arbitrary delays. Clean up any state you create.
+8. Verify that tests can actually fail. Run the tests you write. For regression tests, confirm wherever possible that they fail for the expected reason before the fix and pass afterwards.
+9. Never compromise a test to make it pass. Investigate failures before changing expectations. Do not weaken assertions, skip tests or blindly update snapshots to accommodate incorrect behaviour.
+
+## Adding a test
+
+Choose the smallest suite that can reproduce the failure. Read the [domain rules](architecture/domain-model.md) and nearby tests first. Name the behaviour, give it a small concrete example, and derive the expected result independently. For a regression, reproduce the failure before making the fix.
+
+Use synthetic data, fixed dates, and a fresh database for each scenario. Never run tests against a personal or development database. Check the resulting records or user-visible state and verify what remains unchanged after an error.
