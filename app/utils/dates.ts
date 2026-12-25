@@ -9,9 +9,7 @@ export function getTodayCalendarDateIsoString() {
 }
 
 export function addDaysToCalendarDateIsoString(isoDate: string, days: number) {
-  const [year, month, day] = isoDate.split("-").map((part) => Number.parseInt(part, 10));
-  const nextDate = new Date(Date.UTC(year!, month! - 1, day! + days));
-  return nextDate.toISOString().slice(0, 10);
+  return parseDate(isoDate).add({ days }).toString();
 }
 
 export function getCalendarDateModelValueFromIsoString(isoDate: string) {
