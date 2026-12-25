@@ -1,4 +1,5 @@
-import { expect, test } from "vitest";
+import { resetLocalTimeZone } from "@internationalized/date";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { isAccountClosed } from "~/utils/account-status";
 import {
   addDaysToCalendarDateIsoString,
@@ -6,8 +7,26 @@ import {
   getCalendarDateIsoStringFromUtcMilliseconds,
   getCalendarDateModelValueFromIsoString,
   getDateObjectFromCalendarDateIsoString,
+  getTodayCalendarDateIsoString,
   getUtcMillisecondsFromCalendarDateIsoString
 } from "~/utils/dates";
+
+test("today follows a change of time zone even when the clock has not advanced", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+    resetLocalTimeZone();
+    vi.useRealTimers();
+  });
+
+  vi.setSystemTime(new Date("2025-07-01T00:30:00Z"));
+  vi.stubEnv("TZ", "UTC");
+  resetLocalTimeZone();
+  expect(getTodayCalendarDateIsoString()).toBe("2025-07-01");
+
+  vi.stubEnv("TZ", "America/Los_Angeles");
+  expect(getTodayCalendarDateIsoString()).toBe("2025-06-30");
+});
 
 test.each([
   ["0026-01-31", 1, "0026-02-01"],

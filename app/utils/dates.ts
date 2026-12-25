@@ -1,11 +1,8 @@
-import { parseDate } from "@internationalized/date";
+import { parseDate, today } from "@internationalized/date";
 
 export function getTodayCalendarDateIsoString() {
-  const now = new Date();
-  const year = String(now.getFullYear());
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  const timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return today(timeZone).toString();
 }
 
 export function addDaysToCalendarDateIsoString(isoDate: string, days: number) {
