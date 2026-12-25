@@ -19,6 +19,7 @@ crate-type = [
 [features]
 dev-tools = []
 dev-build = []
+e2e = ["dev-build", "dep:tauri-plugin-wdio-webdriver"]
 
 [[bin]]
 name = "worth"
@@ -90,6 +91,7 @@ tauri-plugin-process = "=2.3.1"
 tauri-plugin-single-instance = "=2.4.3"
 tauri-plugin-updater = "=2.10.1"
 tauri-plugin-window-state = "=2.4.1"
+tauri-plugin-wdio-webdriver = { version = "=1.5.1", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

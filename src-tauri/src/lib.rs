@@ -16,6 +16,7 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
     let specta_builder = api::specta_builder();
     let mut builder = tauri::Builder::default()
         .plugin(prevent_default())
@@ -29,28 +30,61 @@ pub fn run() {
 
     #[cfg(desktop)]
     {
-        builder = builder
-            .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        // A WebDriver shutdown bypasses the macOS single-instance socket cleanup.
+        #[cfg(not(all(target_os = "macos", feature = "e2e")))]
+        {
+            builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.unminimize();
                     let _ = window.set_focus();
                 }
-            }))
-            .plugin(
-                tauri_plugin_window_state::Builder::default()
-                    // The frame is app configuration, not restorable user window state.
-                    .with_state_flags(
-                        tauri_plugin_window_state::StateFlags::all()
-                            .difference(tauri_plugin_window_state::StateFlags::DECORATIONS),
-                    )
-                    .build(),
-            );
+            }));
+        }
+
+        builder = builder.plugin(
+            tauri_plugin_window_state::Builder::default()
+                // The frame is app configuration, not restorable user window state.
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        .difference(tauri_plugin_window_state::StateFlags::DECORATIONS),
+                )
+                .build(),
+        );
 
         #[cfg(all(not(debug_assertions), not(feature = "dev-build")))]
         {
             builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
         }
     }
+
+    #[cfg(feature = "e2e")]
+    let context = {
+        #[cfg(not(debug_assertions))]
+        compile_error!("The embedded WebDriver is only available in debug builds.");
+
+        // Isolate SQLite, WebView storage, window state, and the single-instance lock
+        // before Tauri creates any of them. Relaunches reuse the same scenario ID.
+        let mut context = context;
+        assert_eq!(context.config().identifier, "app.useworth.e2e");
+        let run = std::env::var("WORTH_E2E_RUN").expect("Run the app through the desktop tests");
+        assert!(run.len() == 32 && run.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        context.config_mut().identifier = format!("app.useworth.e2e-{run}");
+        // WebKit on macOS otherwise uses the default website data store.
+        #[cfg(target_os = "macos")]
+        context
+            .config_mut()
+            .app
+            .windows
+            .iter_mut()
+            .for_each(|window| window.incognito = true);
+
+        let port = std::env::var(tauri_plugin_wdio_webdriver::PORT_ENV_VAR)
+            .ok()
+            .and_then(|value| value.parse::<std::num::NonZeroU16>().ok())
+            .expect("The desktop tests must supply a WebDriver port");
+        builder = builder.plugin(tauri_plugin_wdio_webdriver::init_with_port(port.get()));
+        context
+    };
 
     builder
         .setup(|app| {
@@ -80,7 +114,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(specta_builder.invoke_handler())
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }
 

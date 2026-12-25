@@ -1,6 +1,20 @@
+import { fileURLToPath } from "node:url";
 import { APP_I18N_CONFIG } from "./app/utils/i18n";
 
 export default defineNuxtConfig({
+  $env: {
+    e2e: {
+      buildDir: ".cache/e2e/nuxt",
+      nitro: { output: { dir: ".cache/e2e/output" } },
+      sourcemap: { client: false },
+      posthogConfig: { serverConfig: { disabled: true } },
+      vite: {
+        resolve: {
+          alias: { "posthog-js": fileURLToPath(new URL("./tests/e2e/posthog.ts", import.meta.url)) }
+        }
+      }
+    }
+  },
   modules: [
     "@vueuse/nuxt",
     "@nuxt/ui",
@@ -48,7 +62,7 @@ export default defineNuxtConfig({
   spaLoadingTemplate: "spa-loading-template.html",
   typescript: {
     nodeTsConfig: {
-      include: ["../vitest.config.ts"]
+      include: ["../vitest.config.ts", "../tests/e2e/**/*.ts"]
     },
     tsConfig: {
       include: ["../tests/unit/**/*.ts"],

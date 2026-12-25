@@ -1,0 +1,85 @@
+name: Desktop tests
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Adding a label must never cancel the run that CI is waiting for.
+  group: desktop-tests-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: Desktop journeys (${{ matrix.os }})
+    if: github.event.action != 'labeled' || github.event.label.name == 'e2e-tests'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-26]
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Setup Rust
+        run: rustup toolchain install
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils xvfb dbus-daemon
+
+      - name: Cache desktop test dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.bun/install/cache
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/e2e
+          key: desktop-tests-${{ runner.os }}-${{ hashFiles('bun.lock', 'rust-toolchain.toml', 'src-tauri/Cargo.lock', 'src-tauri/Cargo.toml') }}
+          restore-keys: desktop-tests-${{ runner.os }}-
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build instrumented app
+        run: bun run build:e2e
+
+      - name: Test desktop journeys
+        if: runner.os != 'Linux'
+        run: bun run test:e2e:run
+
+      - name: Test desktop journeys on a virtual display
+        if: runner.os == 'Linux'
+        run: xvfb-run -a dbus-run-session -- bun run test:e2e:run
+
+      - name: Upload failed WebView screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-failures-${{ runner.os }}
+          path: .cache/e2e/failures/*.png
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
